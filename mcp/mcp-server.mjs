@@ -108,15 +108,15 @@ const TOOLS = [
   },
   {
     name: 'pgs_read_page',
-    description: 'Fetch and extract clean main-body text, headings, titles, and key links of a candidate URL using the live Chrome session (vastly cheaper and cleaner than screenshots or full HTML).',
+    description: 'Fetch and extract clean main-body text, headings, titles, and key links of a candidate URL using the live Chrome session (vastly cheaper and cleaner than screenshots or full HTML). Pass `query` to pull the most relevant paragraphs even deep down long pages.',
     inputSchema: {
       type: 'object',
       properties: {
         url: { type: 'string', description: 'Candidate http/https URL to read.' },
-        query: { type: 'string', description: 'Optional query for bestSnippet relevance highlighting.' },
+        query: { type: 'string', description: 'Recommended query to prioritize matching sections & bestSnippet on long pages.' },
         includeCredentials: { type: 'boolean', description: 'Include same-origin login cookies (default true).', default: true },
         timeoutMs: { type: 'integer', description: 'Fetch timeout in ms (default 6000).', default: 6000 },
-        maxChars: { type: 'integer', description: 'Maximum paragraph text characters to return (default 12000).', default: 12000 },
+        maxChars: { type: 'integer', description: 'Maximum paragraph text characters to return (default 5000).', default: 5000 },
       },
       required: ['url'],
     },
@@ -223,6 +223,46 @@ function sendJsonRpc(obj) {
   process.stdout.write(JSON.stringify(obj) + '\n')
 }
 
+function compactMcpResult(action, result, rawArgs = {}) {
+  if (!result || result.ok === false || rawArgs?.verbose === true) return result
+  if (action === 'search' || action === 'expand_search' || action === 'get_results') {
+    const matches = (result.matches ?? []).map((m, idx) => ({
+      rank: m.rank ?? idx + 1,
+      url: m.url,
+      title: String(m.title ?? '').slice(0, 140),
+      snippet: String(m.snippet ?? '').slice(0, 260),
+      ...(m.depth != null ? { depth: m.depth } : {}),
+    }))
+    const out = {
+      ok: true,
+      taskId: result.taskId,
+      status: result.status,
+      attempts: result.attempts,
+      discovered: result.discoveredCount,
+      matches,
+    }
+    if (!matches.length && Array.isArray(result.leads) && result.leads.length) {
+      out.leads = result.leads.slice(0, 5).map(l => ({
+        url: l.url,
+        title: String(l.title ?? '').slice(0, 120),
+      }))
+    }
+    return out
+  }
+  if (action === 'read_page') {
+    const text = (result.paragraphs ?? []).join('\n\n')
+    return {
+      ok: true,
+      url: result.url,
+      title: (result.titles ?? [])[0] ?? '',
+      bestSnippet: result.bestSnippet ? String(result.bestSnippet).slice(0, 400) : '',
+      truncated: Boolean(result.truncated),
+      text,
+    }
+  }
+  return result
+}
+
 async function handleRequest(msg) {
   const { id, method, params } = msg
   if (id === undefined) return // Notification (e.g. notifications/initialized)
@@ -268,12 +308,13 @@ async function handleRequest(msg) {
         : rawArgs
       const timeoutMs = Math.min(180_000, Math.max(90_000, (Number(args.timeBudgetMs) || 10_000) + 45_000))
       const result = await callExtension(action, args, timeoutMs)
+      const payload = compactMcpResult(action, result, rawArgs)
       sendJsonRpc({
         jsonrpc: '2.0',
         id,
         result: {
           isError: result?.ok === false,
-          content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text', text: JSON.stringify(payload) }],
         },
       })
       return

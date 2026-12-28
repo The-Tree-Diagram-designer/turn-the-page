@@ -1,0 +1,30 @@
+{
+  "harness": "100% Local LLM (Qwen4-35B-A3B-UD-IQ3_XXS @ 8K ctx via llama-server)",
+  "tasks": 20,
+  "playwright_mcp": {
+    "n": 20,
+    "verifiedPass": 17,
+    "factsOk": 17,
+    "toolVisitedTarget": 20,
+    "contextOverflows": 2,
+    "timeouts": 0,
+    "avgWallSec": 21.92,
+    "avgTurns": 5.5,
+    "avgToolCalls": 4.55,
+    "avgToolPayloadTokens": 1482,
+    "avgPromptTokens": 9416
+  },
+  "turn_the_page_mcp": {
+    "n": 20,
+    "verifiedPass": 19,
+    "factsOk": 19,
+    "toolVisitedTarget": 20,
+    "contextOverflows": 0,
+    "timeouts": 1,
+    "avgWallSec": 37.2,
+    "avgTurns": 4,
+    "avgToolCalls": 3.15,
+    "avgToolPayloadTokens": 1680,
+    "avgPromptTokens": 11750
+  }
+}

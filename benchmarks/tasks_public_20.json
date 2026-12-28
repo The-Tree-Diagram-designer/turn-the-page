@@ -1,0 +1,182 @@
+[
+  {
+    "id": "py-taskgroup",
+    "site": "docs.python.org",
+    "seed": "https://docs.python.org/3/",
+    "targetPath": "/library/asyncio-task",
+    "question": "Starting from https://docs.python.org/3/ , navigate to the asyncio Tasks documentation and tell me: (1) the exact page URL, (2) which Python version added asyncio.TaskGroup, and (3) what exception class it raises when multiple child tasks fail.",
+    "mustMatch": ["3.11", "ExceptionGroup"],
+    "anyMatch": ["asyncio-task"]
+  },
+  {
+    "id": "py-dataclass",
+    "site": "docs.python.org",
+    "seed": "https://docs.python.org/3/",
+    "targetPath": "/library/dataclasses",
+    "question": "Starting from https://docs.python.org/3/ , navigate to the dataclasses module documentation and tell me: (1) the exact page URL, (2) what boolean parameter on @dataclass generates __slots__ automatically, and (3) which Python version added it.",
+    "mustMatch": ["slots", "3.10"],
+    "anyMatch": ["dataclasses"]
+  },
+  {
+    "id": "rust-box",
+    "site": "doc.rust-lang.org",
+    "seed": "https://doc.rust-lang.org/book/",
+    "targetPath": "/ch15-01-box",
+    "question": "Starting from https://doc.rust-lang.org/book/ , navigate to the chapter about Box<T> and tell me: (1) the exact page URL, and (2) what classic recursive list data structure the chapter uses to explain why Box<T> is needed.",
+    "mustMatch": ["cons"],
+    "anyMatch": ["ch15-01-box"]
+  },
+  {
+    "id": "pg-vacuum",
+    "site": "www.postgresql.org",
+    "seed": "https://www.postgresql.org/docs/current/",
+    "targetPath": "/sql-vacuum",
+    "question": "Starting from https://www.postgresql.org/docs/current/ , navigate to the SQL VACUUM command reference and tell me: (1) the exact page URL, (2) which option rewrites the entire table into a new disk file, and (3) what lock mode that option requires.",
+    "mustMatch": ["FULL", "ACCESS EXCLUSIVE"],
+    "anyMatch": ["sql-vacuum"]
+  },
+  {
+    "id": "pg-mvcc",
+    "site": "www.postgresql.org",
+    "seed": "https://www.postgresql.org/docs/current/",
+    "targetPath": "/transaction-iso",
+    "question": "Starting from https://www.postgresql.org/docs/current/ , navigate to the Transaction Isolation documentation and tell me: (1) the exact page URL, and (2) PostgreSQL's default transaction isolation level.",
+    "mustMatch": ["Read Committed"],
+    "anyMatch": ["transaction-iso"]
+  },
+  {
+    "id": "git-bisect",
+    "site": "git-scm.com",
+    "seed": "https://git-scm.com/docs",
+    "targetPath": "/git-bisect",
+    "question": "Starting from https://git-scm.com/docs , navigate to the git-bisect manual page and tell me: (1) the exact page URL, and (2) the subcommand used to automate bisecting by running a script after each checkout.",
+    "mustMatch": ["run"],
+    "anyMatch": ["git-bisect"]
+  },
+  {
+    "id": "git-worktree",
+    "site": "git-scm.com",
+    "seed": "https://git-scm.com/docs",
+    "targetPath": "/git-worktree",
+    "question": "Starting from https://git-scm.com/docs , navigate to the git-worktree manual page and tell me: (1) the exact page URL, and (2) the subcommand that cleans up working tree administrative files for deleted worktrees.",
+    "mustMatch": ["prune"],
+    "anyMatch": ["git-worktree"]
+  },
+  {
+    "id": "k8s-probes",
+    "site": "kubernetes.io",
+    "seed": "https://kubernetes.io/docs/home/",
+    "targetPath": "/pod-lifecycle",
+    "question": "Starting from https://kubernetes.io/docs/home/ , navigate to the Pod Lifecycle documentation and tell me: (1) the exact page URL, and (2) all three types of container probes Kubernetes supports.",
+    "mustMatch": ["liveness", "readiness", "startup"],
+    "anyMatch": ["pod-lifecycle"]
+  },
+  {
+    "id": "cf-kv",
+    "site": "developers.cloudflare.com",
+    "seed": "https://developers.cloudflare.com/workers/",
+    "targetPath": "/kv/platform/limits",
+    "question": "Starting from https://developers.cloudflare.com/workers/ , navigate to the Cloudflare Workers KV limits documentation and tell me: (1) the exact page URL, and (2) the maximum value size for a single KV entry.",
+    "mustMatch": ["25 MiB"],
+    "anyMatch": ["/kv/platform/limits"]
+  },
+  {
+    "id": "vite-env",
+    "site": "vite.dev",
+    "seed": "https://vite.dev/guide/",
+    "targetPath": "/env-and-mode",
+    "question": "Starting from https://vite.dev/guide/ , navigate to the Env Variables and Modes documentation and tell me: (1) the exact page URL, and (2) the default prefix required for env variables to be exposed to client-side code.",
+    "mustMatch": ["VITE_"],
+    "anyMatch": ["env-and-mode"]
+  },
+  {
+    "id": "sqlite-wal",
+    "site": "www.sqlite.org",
+    "seed": "https://www.sqlite.org/docs.html",
+    "targetPath": "/wal.html",
+    "question": "Starting from https://www.sqlite.org/docs.html , navigate to the Write-Ahead Logging (WAL) documentation and tell me: (1) the exact page URL, and (2) the PRAGMA statement used to enable WAL mode.",
+    "mustMatch": ["journal_mode", "WAL"],
+    "anyMatch": ["wal.html"]
+  },
+  {
+    "id": "sqlite-fts5",
+    "site": "www.sqlite.org",
+    "seed": "https://www.sqlite.org/docs.html",
+    "targetPath": "/fts5.html",
+    "question": "Starting from https://www.sqlite.org/docs.html , navigate to the FTS5 Extension documentation and tell me: (1) the exact page URL, and (2) the built-in ranking function FTS5 uses by default.",
+    "mustMatch": ["bm25"],
+    "anyMatch": ["fts5.html"]
+  },
+  {
+    "id": "go-defer",
+    "site": "go.dev",
+    "seed": "https://go.dev/doc/",
+    "targetPath": "/effective_go",
+    "question": "Starting from https://go.dev/doc/ , navigate to Effective Go and find the Defer section. Tell me: (1) the exact page URL, and (2) the order in which deferred functions are executed (acronym or phrase).",
+    "mustMatch": ["LIFO"],
+    "anyMatch": ["effective_go"]
+  },
+  {
+    "id": "node-test",
+    "site": "nodejs.org",
+    "seed": "https://nodejs.org/docs/latest/api/",
+    "targetPath": "/api/test.html",
+    "question": "Starting from https://nodejs.org/docs/latest/api/ , navigate to the Test runner documentation and tell me: (1) the exact page URL, and (2) the built-in module specifier used to import it.",
+    "mustMatch": ["node:test"],
+    "anyMatch": ["/test.html"]
+  },
+  {
+    "id": "fastapi-bg",
+    "site": "fastapi.tiangolo.com",
+    "seed": "https://fastapi.tiangolo.com/",
+    "targetPath": "/background-tasks",
+    "question": "Starting from https://fastapi.tiangolo.com/ , navigate to the Background Tasks tutorial and tell me: (1) the exact page URL, (2) the class imported from fastapi, and (3) the method used to register a background task.",
+    "mustMatch": ["BackgroundTasks", "add_task"],
+    "anyMatch": ["background-tasks"]
+  },
+  {
+    "id": "docker-multi",
+    "site": "docs.docker.com",
+    "seed": "https://docs.docker.com/build/",
+    "targetPath": "/multi-stage",
+    "question": "Starting from https://docs.docker.com/build/ , navigate to the Multi-stage builds guide and tell me: (1) the exact page URL, and (2) the flag used with COPY to copy artifacts from a previous build stage.",
+    "mustMatch": ["--from="],
+    "anyMatch": ["multi-stage"]
+  },
+  {
+    "id": "ts-narrow",
+    "site": "www.typescriptlang.org",
+    "seed": "https://www.typescriptlang.org/docs/",
+    "targetPath": "/narrowing",
+    "question": "Starting from https://www.typescriptlang.org/docs/ , navigate to the Narrowing handbook page and tell me: (1) the exact page URL, and (2) what TypeScript calls a return type written like 'pet is Fish'.",
+    "mustMatch": ["type predicate"],
+    "anyMatch": ["narrowing"]
+  },
+  {
+    "id": "react-effect",
+    "site": "react.dev",
+    "seed": "https://react.dev/learn",
+    "targetPath": "/synchronizing-with-effects",
+    "question": "Starting from https://react.dev/learn , navigate to Synchronizing with Effects and tell me: (1) the exact page URL, and (2) what React calls the function you return from inside useEffect to stop/disconnect a subscription.",
+    "mustMatch": ["cleanup"],
+    "anyMatch": ["synchronizing-with-effects"]
+  },
+  {
+    "id": "nginx-proxy",
+    "site": "nginx.org",
+    "seed": "https://nginx.org/en/docs/",
+    "targetPath": "/ngx_http_proxy_module",
+    "question": "Starting from https://nginx.org/en/docs/ , navigate to ngx_http_proxy_module and tell me: (1) the exact page URL, (2) the directive used to pass requests to an upstream server, and (3) the default value of proxy_connect_timeout.",
+    "mustMatch": ["proxy_pass", "60s"],
+    "anyMatch": ["ngx_http_proxy_module"]
+  },
+  {
+    "id": "ruff-config",
+    "site": "docs.astral.sh",
+    "seed": "https://docs.astral.sh/ruff/",
+    "targetPath": "/ruff/configuration",
+    "question": "Starting from https://docs.astral.sh/ruff/ , navigate to the Configuration documentation and tell me: (1) the exact page URL, and (2) the default line-length value in Ruff.",
+    "mustMatch": ["88"],
+    "anyMatch": ["/configuration"]
+  }
+]

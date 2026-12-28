@@ -616,30 +616,69 @@ async function handleAction(action, params = {}) {
       return await warmBundle()
     }
     case 'read_page': {
-      const maxChars = Math.max(500, Math.min(40_000, Number(params.maxChars) || 12_000))
+      const qStr = String(params.query ?? '').trim()
+      const maxChars = Math.max(500, Math.min(40_000, Number(params.maxChars) || 5_000))
       const page = await readPageContent(params.url, {
         includeCredentials: params.includeCredentials ?? true,
         timeoutMs: Math.max(1_000, Math.min(20_000, Number(params.timeoutMs) || 6_000)),
-        query: String(params.query ?? ''),
+        query: qStr,
       })
       if (!page.ok) return page
-      const keptParagraphs = []
-      let chars = 0
-      for (const p of page.paragraphs) {
-        if (chars + p.length > maxChars && keptParagraphs.length > 0) break
-        keptParagraphs.push(p.slice(0, maxChars))
-        chars += p.length
+      const paras = page.paragraphs ?? []
+      let keptIndices = []
+      if (qStr && paras.length > 0) {
+        const qLow = qStr.toLowerCase()
+        const qToks = [...new Set(qLow.split(/[^a-z0-9_\u4e00-\u9fff]+/i).filter(w => w.length >= 2))]
+        const scored = paras.map((p, idx) => {
+          const low = p.toLowerCase()
+          let s = low.includes(qLow) ? 6 : 0
+          for (const tok of qToks) {
+            if (low.includes(tok)) s += tok.length >= 5 ? 2 : 1
+          }
+          return { idx, s }
+        }).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.idx - b.idx)
+
+        const picked = new Set()
+        let chars = 0
+        const tryAdd = idx => {
+          if (idx < 0 || idx >= paras.length || picked.has(idx)) return false
+          const len = Math.min(paras[idx].length, maxChars)
+          if (chars + len > maxChars && picked.size > 0) return false
+          picked.add(idx)
+          chars += len
+          return true
+        }
+        // Always include top-matched paragraphs + immediate neighbor context first
+        for (const { idx } of scored) {
+          if (!tryAdd(idx)) break
+          tryAdd(idx + 1)
+          tryAdd(idx - 1)
+        }
+        // Fill remaining budget from start of document
+        for (let i = 0; i < paras.length; i++) {
+          if (!tryAdd(i) && picked.size > 0 && chars >= maxChars * 0.85) break
+        }
+        keptIndices = [...picked].sort((a, b) => a - b)
+      } else {
+        let chars = 0
+        for (let i = 0; i < paras.length; i++) {
+          if (chars + paras[i].length > maxChars && keptIndices.length > 0) break
+          keptIndices.push(i)
+          chars += paras[i].length
+        }
       }
+      const keptParagraphs = keptIndices.map(i => paras[i].slice(0, maxChars))
+      const rawLinks = Array.isArray(page.links) ? page.links : []
       return {
         ok: true,
         url: page.url,
         titles: page.titles,
-        headings: page.headings.slice(0, 30),
+        headings: page.headings.slice(0, 24),
         bestSnippet: page.bestSnippet,
-        totalParagraphs: page.paragraphs.length,
-        truncated: keptParagraphs.length < page.paragraphs.length,
+        totalParagraphs: paras.length,
+        truncated: keptParagraphs.length < paras.length,
         paragraphs: keptParagraphs,
-        links: page.links,
+        links: rawLinks.slice(0, 20),
       }
     }
     default:

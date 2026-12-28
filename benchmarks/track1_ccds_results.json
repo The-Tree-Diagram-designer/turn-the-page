@@ -1,0 +1,2212 @@
+[
+  {
+    "id": "py-taskgroup",
+    "site": "docs.python.org",
+    "seed": "https://docs.python.org/3/",
+    "targetPath": "/library/asyncio-task",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 26370,
+      "durationMs": 25417,
+      "numTurns": 15,
+      "toolCallCount": 14,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 20340,
+      "estToolTokens": 5085,
+      "usage": {
+        "input_tokens": 19825,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 221696,
+        "output_tokens": 2109,
+        "output_tokens_details": {
+          "thinking_tokens": 481
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 241521,
+      "costDeepSeekUsd": 0.012644,
+      "costClaudeSonnet4Usd": 0.157619,
+      "costGpt4oUsd": 0.347772,
+      "answerText": "我已用 Playwright 浏览器从 https://docs.python.org/3/ 进入 Library reference，再进入 asyncio，最后打开 asyncio-task 页面查证，结果如下：\n\n1. **页面 URL**：https://docs.python.org/3/library/asyncio-task.html（页面标题为 Coroutines and tasks — Python 3.15.3 documentation）\n2. **引入版本**：**Python 3.11**（页面标注“Added in version 3.11: asyncio.TaskGroup.”）\n3. **多个子任务失败时抛出的异常**：**ExceptionGroup 或 BaseExceptionGroup**，具体取决于子任务抛出的异常类型。原文为：“those exceptions are combined in an ExceptionGroup or BaseExceptionGroup (as appropriate; see their documentation) which is then raised.” 关于子任务失败，页面还说明：第一个子任务抛出非 `CancelledError` 的异常后，组内其余任务会被取消；若其中有 `KeyboardInterrupt` 或 `SystemExit`，则改为重新抛出该初始异常，而非异常组。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 46096,
+      "durationMs": 44289,
+      "numTurns": 6,
+      "toolCallCount": 5,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_expand_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 19262,
+      "estToolTokens": 4816,
+      "usage": {
+        "input_tokens": 18291,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 73472,
+        "output_tokens": 885,
+        "output_tokens_details": {
+          "thinking_tokens": 194
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 91763,
+      "costDeepSeekUsd": 0.00755,
+      "costClaudeSonnet4Usd": 0.09019,
+      "costGpt4oUsd": 0.146418,
+      "answerText": "已从 Python 官方文档（Python 3.15.3 文档）的 asyncio 页面确认：\n\n1. **页面 URL**：https://docs.python.org/3/library/asyncio-task.html （Coroutines and tasks）\n2. **新增版本**：asyncio.TaskGroup 是 **Python 3.11** 新增的（页面写有 \"Added in version 3.11: asyncio.TaskGroup.\"）\n3. **多个子任务失败时抛出的异常**：这些异常会被合并成一个 **`ExceptionGroup`**（若包含 `BaseException` 子类，则为 **`BaseExceptionGroup`**）并抛出。特例：若有任务以 `KeyboardInterrupt` 或 `SystemExit` 失败，则会重新抛出原始的 `KeyboardInterrupt` 或 `SystemExit`。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "py-dataclass",
+    "site": "docs.python.org",
+    "seed": "https://docs.python.org/3/",
+    "targetPath": "/library/dataclasses",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 29172,
+      "durationMs": 28050,
+      "numTurns": 16,
+      "toolCallCount": 15,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_find"
+      ],
+      "toolResultChars": 27190,
+      "estToolTokens": 6798,
+      "usage": {
+        "input_tokens": 21722,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 254464,
+        "output_tokens": 3090,
+        "output_tokens_details": {
+          "thinking_tokens": 1230
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 276186,
+      "costDeepSeekUsd": 0.014505,
+      "costClaudeSonnet4Usd": 0.187855,
+      "costGpt4oUsd": 0.403285,
+      "answerText": "已从 https://docs.python.org/3/ 经 Library reference → dataclasses 页面核实：\n\n1. 页面 URL：https://docs.python.org/3/library/dataclasses.html\n2. 参数：`slots=True`（布尔参数，默认 `False`），为 True 时自动生成 `__slots__`\n3. 加入版本：Python 3.10（页面标注 “Added in version 3.10.”）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 11384,
+      "durationMs": 10048,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 8280,
+      "estToolTokens": 2070,
+      "usage": {
+        "input_tokens": 15558,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 39296,
+        "output_tokens": 507,
+        "output_tokens_details": {
+          "thinking_tokens": 90
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 54854,
+      "costDeepSeekUsd": 0.005669,
+      "costClaudeSonnet4Usd": 0.066068,
+      "costGpt4oUsd": 0.093085,
+      "answerText": "我已通过 Turn the Page 工具从 https://docs.python.org/3/ 检索并读取了官方 dataclasses 页面，结论如下：\n\n1. **页面 URL**：https://docs.python.org/3/library/dataclasses.html\n2. **生成 `__slots__` 的布尔参数**：`slots`（`@dataclass(slots=True)`，默认值为 `False`）\n3. **加入版本**：Python **3.10**（页面标注 \"Added in version 3.10\"；3.11 起又补充了继承基类 `__slots__` 时的处理规则）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "rust-box",
+    "site": "doc.rust-lang.org",
+    "seed": "https://doc.rust-lang.org/book/",
+    "targetPath": "/ch15-01-box",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 10232,
+      "durationMs": 9364,
+      "numTurns": 6,
+      "toolCallCount": 5,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 3899,
+      "estToolTokens": 975,
+      "usage": {
+        "input_tokens": 14323,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 66432,
+        "output_tokens": 719,
+        "output_tokens_details": {
+          "thinking_tokens": 97
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 80755,
+      "costDeepSeekUsd": 0.006173,
+      "costClaudeSonnet4Usd": 0.073684,
+      "costGpt4oUsd": 0.126037,
+      "answerText": "我已从 https://doc.rust-lang.org/book/ 的目录进入第 15.1 节并核对了内容：\n\n1. **页面 URL**：https://doc.rust-lang.org/book/ch15-01-box.html\n2. **用于解释 Box\\<T> 必要性的递归数据结构**：**cons list（链表）**，一种源自 Lisp 的数据结构。该节在“Enabling Recursive Types with Boxes”下以 cons list 为例，说明当枚举直接包含自身时 Rust 无法在编译期确定其大小，因此需要用 `Box` 来打破无限递归。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 12934,
+      "durationMs": 11648,
+      "numTurns": 5,
+      "toolCallCount": 4,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 8015,
+      "estToolTokens": 2004,
+      "usage": {
+        "input_tokens": 15516,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 53888,
+        "output_tokens": 748,
+        "output_tokens_details": {
+          "thinking_tokens": 214
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 69404,
+      "costDeepSeekUsd": 0.006168,
+      "costClaudeSonnet4Usd": 0.073934,
+      "costGpt4oUsd": 0.11363,
+      "answerText": "已通过 Turn the Page 工具在 Rust Book 官网核实：\n\n1. **页面 URL**：https://doc.rust-lang.org/book/ch15-01-box.html （第 15 章《Using Box<T> to Point to Data on the Heap》）\n2. **用于解释 Box<T> 必要性的递归数据结构**：**cons list（cons 列表）**，源自 Lisp，由嵌套的 `Cons(i32, ...)` 对和 `Nil` 结尾组成（即 Lisp 版本的链表）。页面用 `enum List { Cons(i32, List), Nil }` 因递归类型无限大小而编译失败（E0072）的例子，说明需要 `Box<List>` 来提供间接层。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "pg-vacuum",
+    "site": "www.postgresql.org",
+    "seed": "https://www.postgresql.org/docs/current/",
+    "targetPath": "/sql-vacuum",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 19863,
+      "durationMs": 18934,
+      "numTurns": 13,
+      "toolCallCount": 12,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_find",
+        "ToolSearch",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 17977,
+      "estToolTokens": 4494,
+      "usage": {
+        "input_tokens": 18313,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 181632,
+        "output_tokens": 1776,
+        "output_tokens_details": {
+          "thinking_tokens": 543
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 199945,
+      "costDeepSeekUsd": 0.010959,
+      "costClaudeSonnet4Usd": 0.136069,
+      "costGpt4oUsd": 0.290583,
+      "answerText": "任务已完成。根据 PostgreSQL 官方文档当前版（19.0）的 `VACUUM` 页面：\n\n1. **页面 URL**：https://www.postgresql.org/docs/current/sql-vacuum.html （从 `https://www.postgresql.org/docs/current/` → `sql-commands.html` → `sql-vacuum.html`）\n2. **重写整张表到新磁盘文件的选项**：`FULL`（即 `VACUUM FULL`）。原文：\"VACUUM FULL rewrites the entire contents of the table into a new disk file with no extra space…\"\n3. **所需锁模式**：`ACCESS EXCLUSIVE`（每张表在处理期间都需要该锁）。\n\n补充一点：当前版本文档的 Parameters 中注明 `FULL` 已被标记为 deprecated，效果等同于不带 `USING INDEX` 的 `REPACK`（同样独占锁表并写入新副本）。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 22308,
+      "durationMs": 21309,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 13655,
+      "estToolTokens": 3414,
+      "usage": {
+        "input_tokens": 16590,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 40320,
+        "output_tokens": 773,
+        "output_tokens_details": {
+          "thinking_tokens": 221
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 56910,
+      "costDeepSeekUsd": 0.006099,
+      "costClaudeSonnet4Usd": 0.073461,
+      "costGpt4oUsd": 0.099605,
+      "answerText": "我已核对 PostgreSQL 官方文档的当前版本：页面顶栏显示为 Current (19)，即 PostgreSQL 19。\n\n1. **页面 URL**：https://www.postgresql.org/docs/current/sql-vacuum.html\n2. **将整张表重写到新磁盘文件的选项**：`FULL`，即 `VACUUM FULL`。文档原文说：\"VACUUM FULL rewrites the entire contents of the table into a new disk file with no extra space, allowing unused space to be returned to the operating system.\"\n3. **该选项要求的锁模式**：`ACCESS EXCLUSIVE` 锁，而且加在每张被处理的表上。原文说：\"requires an ACCESS EXCLUSIVE lock on each table while it is being processed.\"\n\n补充一点：在 PostgreSQL 19 的 Parameters 部分，`FULL` 被标为 deprecated（已弃用），文档说它会让 VACUUM 表现得像不带 `USING INDEX` 子句的 REPACK，同样会排他锁表并写入一份新表副本。Description 段落中的上述表述仍然保留。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "pg-mvcc",
+    "site": "www.postgresql.org",
+    "seed": "https://www.postgresql.org/docs/current/",
+    "targetPath": "/transaction-iso",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 15285,
+      "durationMs": 14216,
+      "numTurns": 9,
+      "toolCallCount": 8,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 5622,
+      "estToolTokens": 1406,
+      "usage": {
+        "input_tokens": 14824,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 107264,
+        "output_tokens": 885,
+        "output_tokens_details": {
+          "thinking_tokens": 114
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 122088,
+      "costDeepSeekUsd": 0.007526,
+      "costClaudeSonnet4Usd": 0.089926,
+      "costGpt4oUsd": 0.17999,
+      "answerText": "已从 PostgreSQL 官方文档首页 (https://www.postgresql.org/docs/current/) 逐级导航至目标页面：\n\n1. **页面 URL**：https://www.postgresql.org/docs/current/transaction-iso.html （13.2. Transaction Isolation）\n2. **默认事务隔离级别**：**Read Committed（读已提交）** — 页面原文：\"Read Committed is the default isolation level in PostgreSQL.\"",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 11465,
+      "durationMs": 10481,
+      "numTurns": 5,
+      "toolCallCount": 4,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 9050,
+      "estToolTokens": 2263,
+      "usage": {
+        "input_tokens": 15717,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 54144,
+        "output_tokens": 526,
+        "output_tokens_details": {
+          "thinking_tokens": 62
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 69861,
+      "costDeepSeekUsd": 0.006138,
+      "costClaudeSonnet4Usd": 0.071284,
+      "costGpt4oUsd": 0.112232,
+      "answerText": "找到了（已通过 PostgreSQL 官方文档实时页面核实）：\n\n1. **页面 URL**：https://www.postgresql.org/docs/current/transaction-iso.html （PostgreSQL 19 文档，第 13.2 节 \"Transaction Isolation\"）\n2. **默认事务隔离级别**：**Read Committed（读已提交）** —— 原文：\"Read Committed is the default isolation level in PostgreSQL.\"",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "git-bisect",
+    "site": "git-scm.com",
+    "seed": "https://git-scm.com/docs",
+    "targetPath": "/git-bisect",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 11591,
+      "durationMs": 10551,
+      "numTurns": 7,
+      "toolCallCount": 6,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 13842,
+      "estToolTokens": 3461,
+      "usage": {
+        "input_tokens": 17211,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 83200,
+        "output_tokens": 818,
+        "output_tokens_details": {
+          "thinking_tokens": 91
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 100411,
+      "costDeepSeekUsd": 0.007492,
+      "costClaudeSonnet4Usd": 0.088863,
+      "costGpt4oUsd": 0.155207,
+      "answerText": "我从 https://git-scm.com/docs 导航到 git-bisect 页面，该页面由 Playwright 浏览器打开并读取。结果如下：\n\n1. **页面 URL**：https://git-scm.com/docs/git-bisect\n2. **自动化 bisect 的子命令**：`git bisect run <cmd> [<arg>…]`\n\n页面中 \"Bisect run\" 小节的原文为：\"If you have a script that can tell if the current source code is good or bad, you can bisect by issuing the command: `git bisect run <cmd> [<arg>…]`\"；脚本退出码为 0 表示该提交是好的（good/old），为 1–127（125 除外）表示是坏的（bad/new），退出码 125 表示跳过当前提交。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 12128,
+      "durationMs": 11139,
+      "numTurns": 5,
+      "toolCallCount": 4,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 12742,
+      "estToolTokens": 3186,
+      "usage": {
+        "input_tokens": 16931,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 55552,
+        "output_tokens": 689,
+        "output_tokens_details": {
+          "thinking_tokens": 209
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 72483,
+      "costDeepSeekUsd": 0.006586,
+      "costClaudeSonnet4Usd": 0.077794,
+      "costGpt4oUsd": 0.118657,
+      "answerText": "1. **页面 URL**：https://git-scm.com/docs/git-bisect\n\n2. **自动化子命令**：`git bisect run <cmd> [<arg>…]`。它会自动在每次检出（checkout）后运行该脚本或命令，并根据脚本的退出码标记当前提交为 good/bad。\n\n   （文档说明：退出码 125 表示该提交无法测试，会被跳过；其他非 0/1 的退出码会中止 bisect 流程。）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "git-worktree",
+    "site": "git-scm.com",
+    "seed": "https://git-scm.com/docs",
+    "targetPath": "/git-worktree",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 11777,
+      "durationMs": 10910,
+      "numTurns": 8,
+      "toolCallCount": 7,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 16000,
+      "estToolTokens": 4000,
+      "usage": {
+        "input_tokens": 17693,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 101504,
+        "output_tokens": 874,
+        "output_tokens_details": {
+          "thinking_tokens": 120
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 119197,
+      "costDeepSeekUsd": 0.008163,
+      "costClaudeSonnet4Usd": 0.09664,
+      "costGpt4oUsd": 0.179852,
+      "answerText": "已从 https://git-scm.com/docs 点击 `worktree` 链接进入目标页面（https://git-scm.com/docs/git-worktree，页面标题 \"Git - git-worktree Documentation\"）。\n\n1. **页面 URL**：https://git-scm.com/docs/git-worktree\n2. **清理命令**：`git worktree prune`（`prune` 子命令）——移除 `$GIT_DIR/worktrees` 中对应工作树已缺失的 worktree 管理文件。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 11092,
+      "durationMs": 10070,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 10814,
+      "estToolTokens": 2704,
+      "usage": {
+        "input_tokens": 16695,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 39552,
+        "output_tokens": 587,
+        "output_tokens_details": {
+          "thinking_tokens": 125
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 56247,
+      "costDeepSeekUsd": 0.006029,
+      "costClaudeSonnet4Usd": 0.070756,
+      "costGpt4oUsd": 0.097047,
+      "answerText": "已通过 Turn the Page 工具在 git-scm.com 上核实：\n\n1. **页面 URL**：https://git-scm.com/docs/git-worktree （标题为 \"Git - git-worktree Documentation\"，版本 2.98.0）\n2. **清理已删除 worktree 管理文件的子命令**：`git worktree prune`（可选参数 `[-n] [-v] [--expire <expire>]`）\n\n页面原文说明：若工作树未经 `git worktree remove` 就被删除，其关联的管理文件会最终被自动清理（见 `gc.worktreePruneExpire`），或者你可以在主 worktree 或任意链接 worktree 中运行 `git worktree prune` 来清理这些过期的管理文件。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "k8s-probes",
+    "site": "kubernetes.io",
+    "seed": "https://kubernetes.io/docs/home/",
+    "targetPath": "/pod-lifecycle",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 25569,
+      "durationMs": 24690,
+      "numTurns": 16,
+      "toolCallCount": 15,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_snapshot",
+        "mcp__playwright__browser_snapshot",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_snapshot",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_find",
+        "ToolSearch",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 40663,
+      "estToolTokens": 10166,
+      "usage": {
+        "input_tokens": 25328,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 276992,
+        "output_tokens": 2611,
+        "output_tokens_details": {
+          "thinking_tokens": 1024
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 302320,
+      "costDeepSeekUsd": 0.015944,
+      "costClaudeSonnet4Usd": 0.198247,
+      "costGpt4oUsd": 0.43567,
+      "answerText": "我已从 Kubernetes 文档首页依次点击进入：首页 →「Workloads and Pods」→「defined lifecycle」链接 → Pod Lifecycle 页面。\n\n1. **页面 URL**：https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/\n2. **Kubernetes 支持的三种容器探针**（页面“Container probes”一节）：\n   - **Startup probe（启动探针）**：检查容器内的应用是否已启动；配置后，在启动探针成功前不会执行存活或就绪探针。\n   - **Liveness probe（存活探针）**：判断何时需要重启容器（例如捕获死锁）。\n   - **Readiness probe（就绪探针）**：判断容器何时可以接收流量。\n\n该页面还注明，关于探针机制（exec、grpc、httpGet、tcpSocket）等详细配置，见单独的“Liveness, Readiness, and Startup Probes”页面：https://kubernetes.io/docs/concepts/workloads/pods/probes/ 。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 14466,
+      "durationMs": 13411,
+      "numTurns": 5,
+      "toolCallCount": 4,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 18875,
+      "estToolTokens": 4719,
+      "usage": {
+        "input_tokens": 18124,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 56704,
+        "output_tokens": 953,
+        "output_tokens_details": {
+          "thinking_tokens": 309
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 74828,
+      "costDeepSeekUsd": 0.007063,
+      "costClaudeSonnet4Usd": 0.085678,
+      "costGpt4oUsd": 0.12572,
+      "answerText": "已通过 Turn the Page 工具在 Kubernetes 官网核实，结果如下：\n\n1. **Pod Lifecycle 页面 URL**：https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/\n\n2. **Kubernetes 支持的三种容器探针（Container probes）**：\n   - **Startup probe（启动探针）**：检查容器内的应用是否已经启动完成；如果配置了启动探针，在它成功之前，Kubernetes 不会执行 liveness 和 readiness 探针；这为应用初始化留出时间。\n   - **Liveness probe（存活探针）**：判断容器是否仍在运行；如果探针失败，kubelet 会按重启策略重启容器。\n   - **Readiness probe（就绪探针）**：判断容器当前是否可以接收流量；如果未就绪，Kubernetes 会将 Pod 从 Service 的端点中移除，不再向它发送流量。\n\n页面原文写道：\"The kubelet can optionally perform and react to three kinds of probes on running containers\"（kubelet 可以对运行中的容器执行三种探针：Startup、Liveness、Readiness）。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "cf-kv",
+    "site": "developers.cloudflare.com",
+    "seed": "https://developers.cloudflare.com/workers/",
+    "targetPath": "/kv/platform/limits",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 25966,
+      "durationMs": 24910,
+      "numTurns": 12,
+      "toolCallCount": 11,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 10069,
+      "estToolTokens": 2517,
+      "usage": {
+        "input_tokens": 16543,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 162304,
+        "output_tokens": 1750,
+        "output_tokens_details": {
+          "thinking_tokens": 591
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 178847,
+      "costDeepSeekUsd": 0.009912,
+      "costClaudeSonnet4Usd": 0.12457,
+      "costGpt4oUsd": 0.261738,
+      "answerText": "已从起始页点击导航到 KV 文档的 Limits 页面并核对内容：\n\n1. **页面 URL**：https://developers.cloudflare.com/kv/platform/limits/\n2. **单个 KV 条目（Value）的最大大小**：**25 MiB**（Free 和 Paid 计划均为 25 MiB）。\n\n补充：页面还列出处于私有测试阶段的 \"Workers KV Instant\"，其值大小仅受\"整个命名空间不超过 1 MB\"限制，常规 KV 的上限仍是 25 MiB。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 12203,
+      "durationMs": 11214,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 4527,
+      "estToolTokens": 1132,
+      "usage": {
+        "input_tokens": 14561,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 39552,
+        "output_tokens": 762,
+        "output_tokens_details": {
+          "thinking_tokens": 325
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 54113,
+      "costDeepSeekUsd": 0.005505,
+      "costClaudeSonnet4Usd": 0.066979,
+      "costGpt4oUsd": 0.093463,
+      "answerText": "已通过 Turn the Page 从 https://developers.cloudflare.com/workers/ 搜索并读取到 Cloudflare Workers KV 的 Limits 文档页：\n\n1. **页面 URL**：https://developers.cloudflare.com/kv/platform/limits/ （页面标题：Limits · Cloudflare Workers KV docs）\n2. **单个 KV 条目的最大 value 大小**：**25 MiB**（Free 和 Paid 计划均为 25 MiB；Key 大小 512 字节、Key metadata 1024 字节）\n\n补充：该页另列出 Workers KV Instant 的 value 限制为“只要整个 namespace 不超过 1 MB 的任何大小”。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "vite-env",
+    "site": "vite.dev",
+    "seed": "https://vite.dev/guide/",
+    "targetPath": "/env-and-mode",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 9289,
+      "durationMs": 8276,
+      "numTurns": 6,
+      "toolCallCount": 5,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find"
+      ],
+      "toolResultChars": 7431,
+      "estToolTokens": 1858,
+      "usage": {
+        "input_tokens": 14986,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 64896,
+        "output_tokens": 593,
+        "output_tokens_details": {
+          "thinking_tokens": 137
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 79882,
+      "costDeepSeekUsd": 0.006262,
+      "costClaudeSonnet4Usd": 0.073322,
+      "costGpt4oUsd": 0.124515,
+      "answerText": "我已从 https://vite.dev/guide/ 点击进入 Env Variables and Modes 页面：\n\n1. **页面 URL**：`https://vite.dev/guide/env-and-mode`\n2. **默认前缀**：`VITE_`。只有在变量名前加上 `VITE_` 前缀，它们才会被暴露到客户端代码中（例如 `import.meta.env.VITE_SOME_KEY`）；不加此前缀的变量（如 `DB_PASSWORD`）在客户端为 `undefined`。该前缀可通过 `envPrefix` 配置项自定义。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 10332,
+      "durationMs": 9366,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 8453,
+      "estToolTokens": 2113,
+      "usage": {
+        "input_tokens": 15495,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 39808,
+        "output_tokens": 424,
+        "output_tokens_details": {
+          "thinking_tokens": 19
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 55303,
+      "costDeepSeekUsd": 0.005631,
+      "costClaudeSonnet4Usd": 0.064787,
+      "costGpt4oUsd": 0.092738,
+      "answerText": "Verified via the live site:\n\n1. **页面 URL**: https://vite.dev/guide/env-and-mode\n2. **默认前缀**: `VITE_`（以 `VITE_` 开头的变量才会被打包暴露到客户端代码中，例如 `VITE_SOME_KEY`；其他变量如 `DB_PASSWORD` 在客户端为 `undefined`，可通过 `envPrefix` 选项自定义）。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "sqlite-wal",
+    "site": "www.sqlite.org",
+    "seed": "https://www.sqlite.org/docs.html",
+    "targetPath": "/wal.html",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 33309,
+      "durationMs": 32601,
+      "numTurns": 14,
+      "toolCallCount": 13,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 10439,
+      "estToolTokens": 2610,
+      "usage": {
+        "input_tokens": 16476,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 191488,
+        "output_tokens": 2142,
+        "output_tokens_details": {
+          "thinking_tokens": 566
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 207964,
+      "costDeepSeekUsd": 0.010875,
+      "costClaudeSonnet4Usd": 0.139004,
+      "costGpt4oUsd": 0.30197,
+      "answerText": "已通过 Playwright 浏览器从 https://www.sqlite.org/docs.html 出发，展开 “Features” 栏目并点击 “Write-Ahead Log (WAL) Mode” 链接，在当前页面核对到：\n\n1. **页面 URL**：https://www.sqlite.org/wal.html\n2. **启用 WAL 模式的语句**：`PRAGMA journal_mode=WAL;`（见页面 “3. Activating And Configuring WAL Mode” 一节；成功后该 pragma 返回字符串 `\"wal\"`）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 10879,
+      "durationMs": 9807,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 10169,
+      "estToolTokens": 2542,
+      "usage": {
+        "input_tokens": 15559,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 38784,
+        "output_tokens": 327,
+        "output_tokens_details": {
+          "thinking_tokens": 49
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 54343,
+      "costDeepSeekUsd": 0.00558,
+      "costClaudeSonnet4Usd": 0.063217,
+      "costGpt4oUsd": 0.090648,
+      "answerText": "1. 页面 URL：https://www.sqlite.org/wal.html （标题《Write-Ahead Logging》）\n2. 启用 WAL 模式的 PRAGMA 语句：`PRAGMA journal_mode=WAL;`（执行成功后返回字符串 `\"wal\"`）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "sqlite-fts5",
+    "site": "www.sqlite.org",
+    "seed": "https://www.sqlite.org/docs.html",
+    "targetPath": "/fts5.html",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 16432,
+      "durationMs": 15331,
+      "numTurns": 11,
+      "toolCallCount": 10,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_snapshot",
+        "mcp__playwright__browser_click",
+        "ToolSearch",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_find"
+      ],
+      "toolResultChars": 17224,
+      "estToolTokens": 4306,
+      "usage": {
+        "input_tokens": 18512,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 143360,
+        "output_tokens": 1132,
+        "output_tokens_details": {
+          "thinking_tokens": 306
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 161872,
+      "costDeepSeekUsd": 0.009673,
+      "costClaudeSonnet4Usd": 0.115524,
+      "costGpt4oUsd": 0.2368,
+      "answerText": "以下是我从 SQLite 文档页（经 Extensions 列表中的“FTS5 - Full Text Search”链接进入）查到的内容：\n\n1. **页面 URL**：https://www.sqlite.org/fts5.html （SQLite FTS5 Extension）\n2. **默认排序函数**：`bm25()`，它是内置辅助函数。页面说明：FTS5 表的隐藏 `rank` 列在全文查询中默认返回的值，等同于不带额外参数调用 `bm25()` 的结果（`ORDER BY rank` 与 `ORDER BY bm25(ft)` 等价）；该函数返回的分数越小代表匹配度越高。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 11987,
+      "durationMs": 10975,
+      "numTurns": 5,
+      "toolCallCount": 4,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 12631,
+      "estToolTokens": 3158,
+      "usage": {
+        "input_tokens": 16788,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 56064,
+        "output_tokens": 597,
+        "output_tokens_details": {
+          "thinking_tokens": 128
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 72852,
+      "costDeepSeekUsd": 0.006521,
+      "costClaudeSonnet4Usd": 0.076138,
+      "costGpt4oUsd": 0.11802,
+      "answerText": "(1) 页面 URL：https://www.sqlite.org/fts5.html\n(2) FTS5 默认使用的内置排名函数是 **bm25()**：在全文查询中，隐藏列 `rank` 默认返回的就是不带参数的 `bm25()` 的结果，数值越小表示匹配越好。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "go-defer",
+    "site": "go.dev",
+    "seed": "https://go.dev/doc/",
+    "targetPath": "/effective_go",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 23056,
+      "durationMs": 22034,
+      "numTurns": 12,
+      "toolCallCount": 11,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 7728,
+      "estToolTokens": 1932,
+      "usage": {
+        "input_tokens": 15655,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 152192,
+        "output_tokens": 1344,
+        "output_tokens_details": {
+          "thinking_tokens": 271
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 167847,
+      "costDeepSeekUsd": 0.009209,
+      "costClaudeSonnet4Usd": 0.112783,
+      "costGpt4oUsd": 0.242817,
+      "answerText": "已从 https://go.dev/doc/ 点击进入 Effective Go 页面，并定位到 Defer 小节（`id=\"defer\"`）：\n\n1. **页面 URL**：https://go.dev/doc/effective_go#defer\n2. **执行顺序**：**LIFO**（Last In, First Out，后进先出）——原文为 \"Deferred functions are executed in LIFO order\"。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 10619,
+      "durationMs": 9616,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 8335,
+      "estToolTokens": 2084,
+      "usage": {
+        "input_tokens": 15261,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 39808,
+        "output_tokens": 374,
+        "output_tokens_details": {
+          "thinking_tokens": 14
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 55069,
+      "costDeepSeekUsd": 0.005545,
+      "costClaudeSonnet4Usd": 0.063335,
+      "costGpt4oUsd": 0.091652,
+      "answerText": "(1) 页面 URL：https://go.dev/doc/effective_go （Defer 章节，锚点 `#defer`）\n(2) 执行顺序：**LIFO**（Last In, First Out，后进先出）——“Deferred functions are executed in LIFO order”，文中示例会依次打印 `4 3 2 1 0`。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "node-test",
+    "site": "nodejs.org",
+    "seed": "https://nodejs.org/docs/latest/api/",
+    "targetPath": "/api/test.html",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 10223,
+      "durationMs": 9276,
+      "numTurns": 7,
+      "toolCallCount": 6,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_find"
+      ],
+      "toolResultChars": 6609,
+      "estToolTokens": 1652,
+      "usage": {
+        "input_tokens": 15036,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 80000,
+        "output_tokens": 692,
+        "output_tokens_details": {
+          "thinking_tokens": 158
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 95036,
+      "costDeepSeekUsd": 0.006741,
+      "costClaudeSonnet4Usd": 0.079488,
+      "costGpt4oUsd": 0.14451,
+      "answerText": "我已从 https://nodejs.org/docs/latest/api/ 导航到“Test runner”页面，核实结果如下：\n\n1. **页面 URL**：https://nodejs.org/docs/latest/api/test.html （Node.js v26.15.1 文档）\n2. **内置模块标识符**：`node:test`。页面原文说明：“The `node:test` module facilitates the creation of JavaScript tests.”，并给出 `require('node:test')` 和 `import ... from 'node:test'` 两种用法。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 10593,
+      "durationMs": 9501,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 4460,
+      "estToolTokens": 1115,
+      "usage": {
+        "input_tokens": 14678,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 39424,
+        "output_tokens": 374,
+        "output_tokens_details": {
+          "thinking_tokens": 15
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 54102,
+      "costDeepSeekUsd": 0.005371,
+      "costClaudeSonnet4Usd": 0.061471,
+      "costGpt4oUsd": 0.089715,
+      "answerText": "已通过 Turn the Page 工具核实：\n\n1. **页面 URL**: https://nodejs.org/docs/latest/api/test.html（标题：Test runner | Node.js v26.15.1 Documentation）\n2. **内置模块标识符**: `node:test`（示例：`import test from 'node:test';`，CJS 下 `require('node:test')`）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "fastapi-bg",
+    "site": "fastapi.tiangolo.com",
+    "seed": "https://fastapi.tiangolo.com/",
+    "targetPath": "/background-tasks",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 17183,
+      "durationMs": 16236,
+      "numTurns": 11,
+      "toolCallCount": 10,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_snapshot",
+        "mcp__playwright__browser_click",
+        "ToolSearch",
+        "mcp__playwright__browser_tabs",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find"
+      ],
+      "toolResultChars": 61523,
+      "estToolTokens": 15381,
+      "usage": {
+        "input_tokens": 28988,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 212224,
+        "output_tokens": 863,
+        "output_tokens_details": {
+          "thinking_tokens": 111
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 241212,
+      "costDeepSeekUsd": 0.014421,
+      "costClaudeSonnet4Usd": 0.163576,
+      "costGpt4oUsd": 0.34638,
+      "answerText": "已从 https://fastapi.tiangolo.com/ 主页进入 Tutorial，并打开 Background Tasks 页面核实：\n\n1. **页面 URL**：https://fastapi.tiangolo.com/tutorial/background-tasks/\n2. **从 fastapi 导入的类**：`BackgroundTasks`（`from fastapi import BackgroundTasks, FastAPI`）\n3. **注册后台任务的方法**：`background_tasks.add_task(...)`，即 `.add_task()` 方法（页面原文：\"pass your task function to the background tasks object with the method `.add_task()`\"）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 10015,
+      "durationMs": 8903,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 9382,
+      "estToolTokens": 2346,
+      "usage": {
+        "input_tokens": 15800,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 39680,
+        "output_tokens": 339,
+        "output_tokens_details": {
+          "thinking_tokens": 4
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 55480,
+      "costDeepSeekUsd": 0.005677,
+      "costClaudeSonnet4Usd": 0.064389,
+      "costGpt4oUsd": 0.09249,
+      "answerText": "已通过实时搜索验证，结果如下：\n\n1. **页面 URL**：https://fastapi.tiangolo.com/tutorial/background-tasks/\n2. **从 fastapi 导入的类**：`BackgroundTasks`（`from fastapi import BackgroundTasks, FastAPI`）\n3. **注册后台任务的方法**：`.add_task()`（例如 `background_tasks.add_task(write_notification, email, message=\"some notification\")`）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "docker-multi",
+    "site": "docs.docker.com",
+    "seed": "https://docs.docker.com/build/",
+    "targetPath": "/multi-stage",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 9188,
+      "durationMs": 8161,
+      "numTurns": 6,
+      "toolCallCount": 5,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find"
+      ],
+      "toolResultChars": 6122,
+      "estToolTokens": 1531,
+      "usage": {
+        "input_tokens": 14820,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 65152,
+        "output_tokens": 432,
+        "output_tokens_details": {
+          "thinking_tokens": 10
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 79972,
+      "costDeepSeekUsd": 0.006155,
+      "costClaudeSonnet4Usd": 0.070486,
+      "costGpt4oUsd": 0.12281,
+      "answerText": "我已从 https://docs.docker.com/build/ 进入 Multi-stage builds 指南：\n\n1. **页面 URL**：https://docs.docker.com/build/building/multi-stage/\n2. **COPY 标志**：`--from`（如 `COPY --from=0 /bin/hello /bin/hello`，也可按命名阶段引用：`COPY --from=build ...`）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 87717,
+      "durationMs": 86937,
+      "numTurns": 18,
+      "toolCallCount": 17,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_expand_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page",
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_navigate",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_list_tabs",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 22997,
+      "estToolTokens": 5749,
+      "usage": {
+        "input_tokens": 20615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 257792,
+        "output_tokens": 4234,
+        "output_tokens_details": {
+          "thinking_tokens": 2124
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 278407,
+      "costDeepSeekUsd": 0.014769,
+      "costClaudeSonnet4Usd": 0.202693,
+      "costGpt4oUsd": 0.416117,
+      "answerText": "我已从 https://docs.docker.com/build/ 页面搜索并定位到 Multi-stage builds 指南，随后打开该页面确认了标题（“Multi-stage builds | Docker Docs”）。\n\n1. **页面 URL**：https://docs.docker.com/build/building/multi-stage/\n2. **COPY 复制上一构建阶段产物的参数**：`--from`（如 `COPY --from=build /myapp /usr/bin/`，`--from=<name|index|image>`）\n\n说明：该指南页正文在页面读取中只返回了页面框架（“Ask a question about Docker”），所以参数本身我是通过同一文档站的 Dockerfile 参考页（https://docs.docker.com/reference/dockerfile/ ）验证的，其中明确写着：“COPY accepts a flag `--from=<name>` that lets you specify the source location to be a build stage, context, or image”，并举例 `COPY --from=build /myapp /usr/bin/`。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "ts-narrow",
+    "site": "www.typescriptlang.org",
+    "seed": "https://www.typescriptlang.org/docs/",
+    "targetPath": "/narrowing",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 12909,
+      "durationMs": 12036,
+      "numTurns": 7,
+      "toolCallCount": 6,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 4905,
+      "estToolTokens": 1226,
+      "usage": {
+        "input_tokens": 14616,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 80512,
+        "output_tokens": 1018,
+        "output_tokens_details": {
+          "thinking_tokens": 323
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 95128,
+      "costDeepSeekUsd": 0.006774,
+      "costClaudeSonnet4Usd": 0.083272,
+      "costGpt4oUsd": 0.14736,
+      "answerText": "我已用 Playwright 浏览器从 https://www.typescriptlang.org/docs/ 点击进入 Narrowing 页面，并核对了该页面的内容：\n\n1. **页面 URL**：https://www.typescriptlang.org/docs/handbook/2/narrowing.html\n2. **TypeScript 对 `pet is Fish` 这种写法的称呼**：**type predicate**（类型谓词）。页面原文是 \"pet is Fish is our type predicate\"，并说明其格式为 `parameterName is Type`；`function isFish(pet: Fish | Bird): pet is Fish` 就是一个 **user-defined type guard**（用户定义的类型守卫）。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 10285,
+      "durationMs": 9111,
+      "numTurns": 4,
+      "toolCallCount": 3,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 8158,
+      "estToolTokens": 2040,
+      "usage": {
+        "input_tokens": 15042,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 38784,
+        "output_tokens": 362,
+        "output_tokens_details": {
+          "thinking_tokens": 15
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 53826,
+      "costDeepSeekUsd": 0.00545,
+      "costClaudeSonnet4Usd": 0.062191,
+      "costGpt4oUsd": 0.089705,
+      "answerText": "(1) 页面 URL：https://www.typescriptlang.org/docs/handbook/2/narrowing.html\n\n(2) TypeScript 把 `pet is Fish` 这类写在返回类型位置的写法叫做 **type predicate（类型谓词）**。原文为：`pet is Fish` is our type predicate，其形式是 `parameterName is Type`，用于定义用户自定义的类型守卫（user-defined type guard）。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "react-effect",
+    "site": "react.dev",
+    "seed": "https://react.dev/learn",
+    "targetPath": "/synchronizing-with-effects",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 38032,
+      "durationMs": 37328,
+      "numTurns": 20,
+      "toolCallCount": 19,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_snapshot",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "ToolSearch",
+        "mcp__playwright__browser_resize",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find"
+      ],
+      "toolResultChars": 18715,
+      "estToolTokens": 4679,
+      "usage": {
+        "input_tokens": 20016,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 300928,
+        "output_tokens": 3033,
+        "output_tokens_details": {
+          "thinking_tokens": 1069
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 320944,
+      "costDeepSeekUsd": 0.015304,
+      "costClaudeSonnet4Usd": 0.195821,
+      "costGpt4oUsd": 0.45653,
+      "answerText": "已完成访问：从 https://react.dev/learn 的侧边栏点击进入 Escape Hatches，再点击进入目标页面。\n\n1. **页面 URL**：https://react.dev/learn/synchronizing-with-effects\n2. **React 的称呼**：**cleanup function（清理函数）**。页面原文：“Some Effects need to specify how to stop, undo, or clean up whatever they were doing… You will learn how to do this by returning a **cleanup function**.” 以及订阅场景下：“If your Effect subscribes to something, the cleanup function should unsubscribe.”（React 会在 Effect 再次运行前以及组件卸载时调用它。）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 24284,
+      "durationMs": 23281,
+      "numTurns": 8,
+      "toolCallCount": 7,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_search",
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 64147,
+      "estToolTokens": 16037,
+      "usage": {
+        "input_tokens": 29567,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 113664,
+        "output_tokens": 1244,
+        "output_tokens_details": {
+          "thinking_tokens": 438
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 143231,
+      "costDeepSeekUsd": 0.011984,
+      "costClaudeSonnet4Usd": 0.14146,
+      "costGpt4oUsd": 0.228437,
+      "answerText": "已通过 Turn the Page 工具核实，来源页面 https://react.dev/learn/synchronizing-with-effects ：\n\n1. **页面 URL**：`https://react.dev/learn/synchronizing-with-effects`\n2. React 把 `useEffect` 中返回的函数称为 **cleanup function（清理函数）**。页面原文：\"To fix the issue, return a cleanup function from your Effect\"，并说明 React 会在 Effect 下次运行前及组件卸载时调用它（例如 `return () => connection.disconnect();`）。",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "nginx-proxy",
+    "site": "nginx.org",
+    "seed": "https://nginx.org/en/docs/",
+    "targetPath": "/ngx_http_proxy_module",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 11848,
+      "durationMs": 10768,
+      "numTurns": 7,
+      "toolCallCount": 6,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 9924,
+      "estToolTokens": 2481,
+      "usage": {
+        "input_tokens": 16318,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 83840,
+        "output_tokens": 1057,
+        "output_tokens_details": {
+          "thinking_tokens": 326
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 100158,
+      "costDeepSeekUsd": 0.007361,
+      "costClaudeSonnet4Usd": 0.089961,
+      "costGpt4oUsd": 0.156165,
+      "answerText": "已从 https://nginx.org/en/docs/ 点击进入该模块页面并核实：\n\n1. **页面 URL**：https://nginx.org/en/docs/http/ngx_http_proxy_module.html（标题：Module ngx_http_proxy_module）\n2. **向上游服务器转发请求的指令**：`proxy_pass`（语法 `proxy_pass URL;`，上下文：location, if in location, limit_except）\n3. **`proxy_connect_timeout` 的默认值**：`60s`（即 `proxy_connect_timeout 60s;`，上下文：http, server, location）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 13664,
+      "durationMs": 12601,
+      "numTurns": 7,
+      "toolCallCount": 6,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 65742,
+      "estToolTokens": 16436,
+      "usage": {
+        "input_tokens": 29415,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 82944,
+        "output_tokens": 898,
+        "output_tokens_details": {
+          "thinking_tokens": 235
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 112359,
+      "costDeepSeekUsd": 0.010936,
+      "costClaudeSonnet4Usd": 0.126598,
+      "costGpt4oUsd": 0.186197,
+      "answerText": "1. **页面 URL**：https://nginx.org/en/docs/http/ngx_http_proxy_module.html\n2. **将请求传递到上游服务器的指令**：`proxy_pass`，例如 `proxy_pass http://localhost:8000;`\n3. **`proxy_connect_timeout` 的默认值**：`60s`",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  },
+  {
+    "id": "ruff-config",
+    "site": "docs.astral.sh",
+    "seed": "https://docs.astral.sh/ruff/",
+    "targetPath": "/ruff/configuration",
+    "playwright": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 24037,
+      "durationMs": 23030,
+      "numTurns": 17,
+      "toolCallCount": 16,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_click",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_navigate",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_find",
+        "mcp__playwright__browser_snapshot",
+        "mcp__playwright__browser_snapshot",
+        "mcp__playwright__browser_find",
+        "ToolSearch",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_evaluate"
+      ],
+      "toolResultChars": 37112,
+      "estToolTokens": 9278,
+      "usage": {
+        "input_tokens": 23992,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 293760,
+        "output_tokens": 1633,
+        "output_tokens_details": {
+          "thinking_tokens": 326
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 317752,
+      "costDeepSeekUsd": 0.015629,
+      "costClaudeSonnet4Usd": 0.184599,
+      "costGpt4oUsd": 0.44351,
+      "answerText": "已在线上文档中确认：\n\n1. **配置文档的页面 URL**：https://docs.astral.sh/ruff/configuration/ （从首页的 “Configuring Ruff” 链接进入）\n2. **Ruff 默认的 `line-length`**：**88**（配置示例里也标注 “Same as Black”，Settings 页的 `line-length` 一项写明 `Default value: 88`）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    },
+    "pgs": {
+      "ok": true,
+      "timedOut": false,
+      "exitCode": 0,
+      "wallMs": 12401,
+      "durationMs": 11376,
+      "numTurns": 6,
+      "toolCallCount": 5,
+      "toolNames": [
+        "ToolSearch",
+        "mcp__turn-the-page__pgs_search",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page",
+        "mcp__turn-the-page__pgs_read_page"
+      ],
+      "toolResultChars": 34932,
+      "estToolTokens": 8733,
+      "usage": {
+        "input_tokens": 22061,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 56960,
+        "output_tokens": 688,
+        "output_tokens_details": {
+          "thinking_tokens": 127
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "totalContextTokens": 79021,
+      "costDeepSeekUsd": 0.008061,
+      "costClaudeSonnet4Usd": 0.093591,
+      "costGpt4oUsd": 0.133233,
+      "answerText": "查询结果：\n\n1. **Configuration 文档页面**：https://docs.astral.sh/ruff/configuration/ （标题为 \"Configuring Ruff | Ruff\"）\n2. **默认 `line-length` 值**：**88**（在 Settings 页 https://docs.astral.sh/ruff/settings/#line-length 中明确写为 `Default value: 88`）",
+      "stderrTail": "[claude-code:unrecognized_model] {\"model\":\"deepseek-flash\",\"query_source\":\"sdk\"}\n",
+      "factsOk": true,
+      "urlInAns": true,
+      "toolVisitedTarget": true,
+      "verifiedPass": true
+    }
+  }
+]

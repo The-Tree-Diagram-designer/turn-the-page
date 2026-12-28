@@ -1,0 +1,34 @@
+{
+  "harness": "Claude Code (ccds / DeepSeek Anthropic API)",
+  "tasks": 20,
+  "playwright_mcp": {
+    "n": 20,
+    "verifiedPass": 20,
+    "factsOk": 20,
+    "toolVisitedTarget": 20,
+    "timeouts": 0,
+    "avgWallSec": 19.07,
+    "avgTurns": 11,
+    "avgToolCalls": 10,
+    "avgToolPayloadTokens": 4292,
+    "avgTotalContextTokens": 174452,
+    "totalDeepSeekUsd": 0.201722,
+    "totalClaudeSonnet4Usd": 2.461309,
+    "totalGpt4oUsd": 5.103501
+  },
+  "turn_the_page_mcp": {
+    "n": 20,
+    "verifiedPass": 20,
+    "factsOk": 20,
+    "toolVisitedTarget": 20,
+    "timeouts": 0,
+    "avgWallSec": 18.34,
+    "avgTurns": 5.5,
+    "avgToolCalls": 4.5,
+    "avgToolPayloadTokens": 4433,
+    "avgTotalContextTokens": 80723,
+    "totalDeepSeekUsd": 0.142332,
+    "totalClaudeSonnet4Usd": 1.696014,
+    "totalGpt4oUsd": 2.628809
+  }
+}

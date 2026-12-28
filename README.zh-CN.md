@@ -43,13 +43,25 @@
 
 ---
 
-## 真机实测数据（`v3.3-beta`，真实 Chromium WebGPU）
+## 真机与 AI Agent MCP 实测数据（`v3.3-beta`）
+
+<p align="center">
+  <img src="assets/mcp-benchmark.png" width="760" alt="Turn the Page MCP vs Microsoft Playwright MCP 对比图">
+</p>
+
+### 1. 浏览器侧边栏搜索（真实 Chromium WebGPU）
 
 | 测试场景 | 测试环境 | Top-10 命中率 | 说明 |
 |---|---|---:|---|
 | **内网企业系统**（Redmine + Wiki.js，96 题） | Mac Apple Silicon，严格 5 秒 | **86.5%（83/96）** | 0 超时、0 报错，平均 **1.73 秒**出首个正确结果 |
 | **公网日常文档站**（26 个真实网站，104 题） | Mac Apple Silicon，5 秒 | **79.8%（83/104）** | 0 外语漂移、0 登录页污染 |
 | **普通 Windows 核显本**（Ryzen 5 4500U，10 站） | 15 秒 + 低配加速模式 | **80.0%（8/10）** | 425 MB 半精度模型，0 报错 |
+
+### 2. AI Agent 接入对比：Turn the Page MCP vs 微软官方 `@playwright/mcp`（20 道公开多跳题）
+
+- **真实 Claude Code（DeepSeek API）**：平均累计上下文体积 **减少 54%**（`17.45 万 → 8.07 万` Token/题）、对话轮数 **减半**（`11.0 → 5.5` 轮）、工具调用 **减少 55%**、中位耗时 **快 28%**（`16.8s → 12.1s`）、API 成本 **省 29%～48%**（两组均为 20/20 通过）。
+- **100% 本地 `Qwen4-35B-A3B`（8K 上下文，零云端 API）**：通过率从 **85%（17/20）升至 95%（19/20，+10 pp）**，**0 次 8K 上下文溢出崩溃**（Playwright 在 Cloudflare 与 TypeScript 文档页两次爆上下文崩溃），工具调用少 31%。
+- 全部 20 题定义与逐题原始 JSON 结果公开在 [`benchmarks/`](benchmarks/)，欢迎复现。
 
 ---
 

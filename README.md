@@ -43,13 +43,25 @@
 
 ---
 
-## Real-Browser Benchmark Highlights (`v3.3-beta`, WebGPU)
+## Real-Browser & MCP Agent Benchmarks (`v3.3-beta`)
+
+<p align="center">
+  <img src="assets/mcp-benchmark.png" width="760" alt="Turn the Page MCP vs Microsoft Playwright MCP Benchmark">
+</p>
+
+### 1. Human Browser Search (Real Chromium WebGPU)
 
 | Benchmark | Setup | Top-10 Recall | Notes |
 |---|---|---:|---|
 | **Private Enterprise Portals** (Redmine + Wiki.js, 96 tasks) | Mac Apple Silicon, 5s strict | **86.5% (83/96)** | 0 overtime, 0 errors, avg first hit **1.73s** |
 | **Everyday Public Sites** (26 sites × 4, 104 tasks) | Mac Apple Silicon, 5s | **79.8% (83/104)** | 0 locale drift, 0 login pollution |
 | **Low-Spec Windows Laptop** (Ryzen 5 4500U iGPU, 10 sites) | 15s + Low-Spec Mode | **80.0% (8/10)** | 425 MB FP16+INT8 weights, 0 errors |
+
+### 2. AI Agent MCP: Turn the Page vs Microsoft `@playwright/mcp` (20 Public Multi-Hop Tasks)
+
+- **Claude Code (DeepSeek API)**: **-54% less cumulative context bloat** (`174.5k → 80.7k` tokens/task), **2.0× fewer LLM turns** (`11.0 → 5.5`), **-55% fewer tool calls**, **-28% faster median** (`16.8s → 12.1s`), and **-29% to -48% lower API cost** (both 20/20 verified pass).
+- **100% Local `Qwen4-35B-A3B` (8K ctx, $0 cloud API)**: **95% (19/20) vs 85% (17/20) verified pass (+10 pp)**, **0 context-overflow crashes** (Playwright crashed twice exceeding 8K ctx on Cloudflare & TypeScript docs), and **-31% fewer tool calls**.
+- Full task list & raw per-task JSON results: [`benchmarks/`](benchmarks/).
 
 ---
 
