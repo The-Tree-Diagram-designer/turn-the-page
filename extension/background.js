@@ -11,10 +11,19 @@ let offscreenCreatePromise = null
 
 chrome.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true }).catch(() => {})
 
-const isZhUi = String(chrome.i18n?.getUILanguage?.() || '').toLowerCase().startsWith('zh')
-chrome.omnibox.setDefaultSuggestion({
-  description: isZhUi ? '在当前网页的链接中搜索 %s' : 'Search linked pages on this site for %s',
-})
+const uiRaw = String(chrome.i18n?.getUILanguage?.() || '').toLowerCase().replace('_', '-')
+const omniboxDesc = uiRaw.startsWith('zh-tw') || uiRaw.startsWith('zh-hk') || uiRaw.startsWith('zh-hant')
+  ? '在目前網頁的連結中搜尋 %s'
+  : uiRaw.startsWith('zh') ? '在当前网页的链接中搜索 %s'
+  : uiRaw.startsWith('es') ? 'Buscar %s en los enlaces de este sitio'
+  : uiRaw.startsWith('ja') ? 'このサイトのリンク先から %s を検索'
+  : uiRaw.startsWith('ko') ? '이 사이트의 링크에서 %s 검색'
+  : uiRaw.startsWith('fr') ? 'Rechercher %s dans les liens de ce site'
+  : uiRaw.startsWith('de') ? 'Auf verlinkten Seiten nach %s suchen'
+  : uiRaw.startsWith('pt') ? 'Pesquisar %s nos links deste site'
+  : uiRaw.startsWith('ru') ? 'Искать %s по ссылкам этого сайта'
+  : 'Search linked pages on this site for %s'
+chrome.omnibox.setDefaultSuggestion({ description: omniboxDesc })
 
 function cleanHostForPeer(host) {
   return String(host || '').toLowerCase().replace(/^www\d*\./, '')
