@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Turn the Page",
+  "version": "0.6.0",
+  "description": "Cross-page Ctrl+F powered by local WebGPU AI. Search across links inside any site — including logged-in portals.",
+  "homepage_url": "https://github.com/The-Tree-Diagram-designer/turn-the-page",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "omnibox": { "keyword": "pgs" },
+  "permissions": ["activeTab", "scripting", "storage", "sidePanel", "tabs", "offscreen", "nativeMessaging"],
+  "host_permissions": ["<all_urls>"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
+  "action": { "default_title": "打开 Turn the Page 侧边栏" },
+  "side_panel": { "default_path": "results.html" },
+  "background": { "service_worker": "background.js", "type": "module" }
+}

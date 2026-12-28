@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turn the Page</title>
+  <link rel="stylesheet" href="results.css">
+</head>
+<body>
+  <main>
+    <header class="search-header">
+      <div class="top-row">
+        <img src="icons/icon-128.png" class="brand-logo" alt="Turn the Page" title="Turn the Page">
+        <form id="searchForm" class="search-bar" hidden>
+          <input id="queryInput" type="search" placeholder="搜索当前网页及链接…" autocomplete="off">
+          <button type="submit" class="primary-btn">搜索</button>
+        </form>
+        <div class="primary-actions">
+          <button id="pause" hidden>暂停</button>
+          <button id="start" class="primary-btn" hidden>继续深入</button>
+          <button id="stop" hidden>停止</button>
+        </div>
+        <details id="settingsDrawer" class="settings-drawer">
+          <summary title="搜索设置">⚙ 设置</summary>
+          <div class="settings-panel">
+            <label><input id="rememberDirs" type="checkbox">记住本机 Redmine 和 Wiki 目录链接文字（24 小时内使用）</label>
+            <button type="button" id="forgetDirs">清除并关闭目录记忆</button>
+            <div class="controls">
+              <label>搜索时长
+                <select id="duration"><option value="0" selected>持续深入（推荐）</option><option value="2000">2 秒</option><option value="5000">5 秒</option>
+                  <option value="15000">15 秒</option><option value="30000">30 秒</option><option value="60000">60 秒</option></select>
+              </label>
+              <label>返回数量
+                <select id="resultLimit"><option>3</option><option>5</option><option selected>10</option><option>20</option><option>50</option></select>
+              </label>
+              <label>最大深度
+                <select id="depth"><option value="9007199254740991">不限层数</option><option value="50">50 层</option><option value="100">100 层</option></select>
+              </label>
+              <label><input type="checkbox" id="auth" checked> 携带当前登录态</label>
+              <label><input type="checkbox" id="semantic" checked> 语义增强</label>
+              <label title="减少每轮精排候选数，普通核显或低配电脑搜索更快"><input type="checkbox" id="lowSpec"> 低配加速模式</label>
+            </div>
+            <div class="permission-controls">
+              <button type="button" id="allowAllSites">允许跨站访问所有网站</button>
+              <span id="siteAccessStatus">允许 PGS 搜索跨站链接。</span>
+            </div>
+            <div class="permission-controls model-store-row">
+              <span id="modelStoreStatus">模型状态：检测中…</span>
+              <button type="button" id="clearModelCache" hidden>清除本地模型缓存</button>
+              <a class="google-tab" href="https://github.com/The-Tree-Diagram-designer/turn-the-page/issues" target="_blank" rel="noopener noreferrer">GitHub 反馈 ↗</a>
+            </div>
+            <div id="formatBar" class="chip-row chip-row-sub" hidden role="group" aria-label="细分文件格式">
+              <button type="button" class="chip" data-type="slides">Slides / PPT</button>
+              <button type="button" class="chip" data-type="pdf">PDF</button>
+              <button type="button" class="chip" data-type="gdoc">Google Docs / 表</button>
+              <button type="button" class="chip" data-type="office">Word / Excel</button>
+              <button type="button" class="chip" data-type="webpage">普通网页</button>
+              <button type="button" class="chip" data-type="archive">压缩 / 安装包</button>
+              <button type="button" class="chip" data-type="repo">代码仓</button>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="query-context">
+        <h1 id="query">搜索当前网页</h1>
+        <a id="seed" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <div id="typeFilterWrap" class="type-filters">
+        <div id="typeBar" class="chip-row" role="group" aria-label="搜索内容类型">
+          <button type="button" class="chip active" data-type="all">全部</button>
+          <button type="button" class="chip" data-type="interactive">功能/交互</button>
+          <button type="button" class="chip" data-type="docs">文档</button>
+          <button type="button" class="chip" data-type="downloads">下载</button>
+          <button type="button" id="toggleFormats" class="chip chip-sub">格式 ▾</button>
+          <a id="googleFallback" class="google-tab" target="_blank" rel="noopener noreferrer" hidden>Google 搜本站 ↗</a>
+        </div>
+      </div>
+    </header>
+    <p id="progress" class="status-line" role="status">正在加载…</p>
+    <progress id="modelProgress" class="model-progress" max="100" value="0" hidden></progress>
+    <div id="lowSpecTip" class="lowspec-tip" hidden>
+      <span>检测到当前显卡推理偏慢，可开启「低配加速」让搜索更快出结果</span>
+      <div class="lowspec-tip-actions">
+        <button type="button" id="enableLowSpecBtn">开启低配加速</button>
+        <button type="button" id="dismissLowSpecBtn">忽略</button>
+      </div>
+    </div>
+    <p id="googleBanner" class="banner" hidden>
+      <a id="googleBannerLink" target="_blank" rel="noopener noreferrer">去 Google 搜本站 →</a>
+    </p>
+    <section id="matches" hidden><h2 class="sr-only">搜索结果</h2><ol class="google-list"></ol></section>
+    <details id="leadsWrap" class="leads-drawer" hidden>
+      <summary id="leadsSummary">待验证线索</summary>
+      <section id="leads" hidden><ol class="google-list"></ol></section>
+    </details>
+  </main>
+  <script type="module" src="results.mjs"></script>
+</body>
+</html>

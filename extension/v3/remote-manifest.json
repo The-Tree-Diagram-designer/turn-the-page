@@ -1,0 +1,62 @@
+{
+  "version": "v3.3-beta-fp16-20261227",
+  "totalBytes": 445609075,
+  "mirrors": [
+    "https://huggingface.co/The-Tree-Diagram-designer/turn-the-page/resolve/main/",
+    "https://github.com/The-Tree-Diagram-designer/turn-the-page/releases/download/v3.3-beta/"
+  ],
+  "files": {
+    "embedding.bin": {
+      "size": 196609536,
+      "sha256": "6a230400bdc30e4577e414b550c44ef5eb42b7f743cbc4ad2d89efd93c288139"
+    },
+    "encoder.onnx": {
+      "size": 221764690,
+      "sha256": "511ca03689d436fa1c7a7947707be64771d791de310a69104eb67f73c5b15d57"
+    },
+    "exploration.onnx": {
+      "size": 40564,
+      "sha256": "65466f7129a27af0f7ccc38fcd178b403c876acd01b2d644ee14a68249c189b1"
+    },
+    "meta.onnx": {
+      "size": 35789,
+      "sha256": "d4a2b37eae18c8e44959590e435cd398a562d2d5235a732ef1a0e2a011fd1e0f"
+    },
+    "meta_moe.onnx": {
+      "size": 128961,
+      "sha256": "e11d21f4b149461834212c75e44c68604fb1958a63aa52aa1b4ec248ad31cb3b"
+    },
+    "opened.onnx": {
+      "size": 190482,
+      "sha256": "7d7c5f5efd50e25a619776b9ce5604c333a2e628878f343dc2710761361d0c0d"
+    },
+    "pending.onnx": {
+      "size": 144216,
+      "sha256": "6469d10342390bab548fa70a5c5f2b7801a68f05ffd8cdf56ca44e3f45da8ab9"
+    },
+    "router.onnx": {
+      "size": 838857,
+      "sha256": "720ed22c686d9809d3dd7084ec1b3af753329ed99c136980bccff682e26be1b8"
+    },
+    "scales.bin": {
+      "size": 1024008,
+      "sha256": "a6081da9e084438176a737a95c8ce11f95ac37f6d359f4628573ffb78d367bcc"
+    },
+    "scheduler.onnx": {
+      "size": 7213807,
+      "sha256": "9b21bf10b894ab34c6d21b3a3efc9d008311fa30ac684df7d91014c539553c7a"
+    },
+    "stop.onnx": {
+      "size": 46396,
+      "sha256": "0382adbfe0224d45bcfe8cb0c9be608eb7edcb83c9d0d5c76dc22fd00f086cf4"
+    },
+    "tokenizer.json": {
+      "size": 17525329,
+      "sha256": "197d4cc5406ee12cc50c8b5511f2393cc32d9db321545979ce041c1199178356"
+    },
+    "tokenizer_config.json": {
+      "size": 46440,
+      "sha256": "1d2f82c1341a79748e00efe82e67690f99d00b3c2a894f2b23128fd9d3519da3"
+    }
+  }
+}
