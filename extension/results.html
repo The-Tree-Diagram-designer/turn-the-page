@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,85 +12,88 @@
       <div class="top-row">
         <img src="icons/icon-128.png" class="brand-logo" alt="Turn the Page" title="Turn the Page">
         <form id="searchForm" class="search-bar" hidden>
-          <input id="queryInput" type="search" placeholder="搜索当前网页及链接…" autocomplete="off">
-          <button type="submit" class="primary-btn">搜索</button>
+          <input id="queryInput" type="search" placeholder="Search this page &amp; linked pages…" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
+          <button type="submit" class="primary-btn" data-i18n="searchBtn">Search</button>
         </form>
         <div class="primary-actions">
-          <button id="pause" hidden>暂停</button>
-          <button id="start" class="primary-btn" hidden>继续深入</button>
-          <button id="stop" hidden>停止</button>
+          <button id="pause" hidden data-i18n="pauseBtn">Pause</button>
+          <button id="start" class="primary-btn" hidden data-i18n="continueBtn">Dig Deeper</button>
+          <button id="stop" hidden data-i18n="stopBtn">Stop</button>
         </div>
         <details id="settingsDrawer" class="settings-drawer">
-          <summary title="搜索设置">⚙ 设置</summary>
+          <summary title="Search settings" data-i18n-title="settingsTitle" data-i18n="settingsSummary">⚙ Settings</summary>
           <div class="settings-panel">
-            <label><input id="rememberDirs" type="checkbox">记住本机 Redmine 和 Wiki 目录链接文字（24 小时内使用）</label>
-            <button type="button" id="forgetDirs">清除并关闭目录记忆</button>
+            <label><input id="rememberDirs" type="checkbox"><span data-i18n="rememberDirs">Remember local Redmine / Wiki directory link text (24h)</span></label>
+            <button type="button" id="forgetDirs" data-i18n="forgetDirs">Clear &amp; disable directory memory</button>
             <div class="controls">
-              <label>搜索时长
-                <select id="duration"><option value="0" selected>持续深入（推荐）</option><option value="2000">2 秒</option><option value="5000">5 秒</option>
-                  <option value="15000">15 秒</option><option value="30000">30 秒</option><option value="60000">60 秒</option></select>
+              <label><span data-i18n="durationLabel">Duration</span>
+                <select id="duration"><option value="0" selected data-i18n="durContinuous">Continuous (Recommended)</option><option value="2000" data-i18n="dur2s">2 sec</option><option value="5000" data-i18n="dur5s">5 sec</option>
+                  <option value="15000" data-i18n="dur15s">15 sec</option><option value="30000" data-i18n="dur30s">30 sec</option><option value="60000" data-i18n="dur60s">60 sec</option></select>
               </label>
-              <label>返回数量
+              <label><span data-i18n="limitLabel">Results</span>
                 <select id="resultLimit"><option>3</option><option>5</option><option selected>10</option><option>20</option><option>50</option></select>
               </label>
-              <label>最大深度
-                <select id="depth"><option value="9007199254740991">不限层数</option><option value="50">50 层</option><option value="100">100 层</option></select>
+              <label><span data-i18n="depthLabel">Max depth</span>
+                <select id="depth"><option value="9007199254740991" data-i18n="depthUnlimited">Unlimited</option><option value="50" data-i18n="depth50">50 hops</option><option value="100" data-i18n="depth100">100 hops</option></select>
               </label>
-              <label><input type="checkbox" id="auth" checked> 携带当前登录态</label>
-              <label><input type="checkbox" id="semantic" checked> 语义增强</label>
-              <label title="减少每轮精排候选数，普通核显或低配电脑搜索更快"><input type="checkbox" id="lowSpec"> 低配加速模式</label>
+              <label><span data-i18n="langLabel">Language</span>
+                <select id="uiLang"><option value="auto" data-i18n="langAuto">Auto</option><option value="en">English</option><option value="zh">中文</option></select>
+              </label>
+              <label><input type="checkbox" id="auth" checked> <span data-i18n="authLabel">Use current login session</span></label>
+              <label><input type="checkbox" id="semantic" checked> <span data-i18n="semanticLabel">Semantic AI ranking</span></label>
+              <label title="Reduces per-round neural candidates for faster search on integrated GPUs" data-i18n-title="lowSpecTitle"><input type="checkbox" id="lowSpec"> <span data-i18n="lowSpecLabel">Low-Spec Fast Mode</span></label>
             </div>
             <div class="permission-controls">
-              <button type="button" id="allowAllSites">允许跨站访问所有网站</button>
-              <span id="siteAccessStatus">允许 PGS 搜索跨站链接。</span>
+              <button type="button" id="allowAllSites" data-i18n="allowAllSites">Allow cross-site access on all sites</button>
+              <span id="siteAccessStatus" data-i18n="siteAccessPrompt">Click to grant Chrome permission for cross-site link search.</span>
             </div>
             <div class="permission-controls model-store-row">
-              <span id="modelStoreStatus">模型状态：检测中…</span>
-              <button type="button" id="clearModelCache" hidden>清除本地模型缓存</button>
-              <a class="google-tab" href="https://github.com/The-Tree-Diagram-designer/turn-the-page/issues" target="_blank" rel="noopener noreferrer">GitHub 反馈 ↗</a>
+              <span id="modelStoreStatus" data-i18n="modelStatusChecking">Model: checking…</span>
+              <button type="button" id="clearModelCache" hidden data-i18n="clearModelCache">Clear model cache</button>
+              <a class="google-tab" href="https://github.com/The-Tree-Diagram-designer/turn-the-page/issues" target="_blank" rel="noopener noreferrer" data-i18n="githubFeedback">GitHub Feedback ↗</a>
             </div>
-            <div id="formatBar" class="chip-row chip-row-sub" hidden role="group" aria-label="细分文件格式">
-              <button type="button" class="chip" data-type="slides">Slides / PPT</button>
-              <button type="button" class="chip" data-type="pdf">PDF</button>
-              <button type="button" class="chip" data-type="gdoc">Google Docs / 表</button>
-              <button type="button" class="chip" data-type="office">Word / Excel</button>
-              <button type="button" class="chip" data-type="webpage">普通网页</button>
-              <button type="button" class="chip" data-type="archive">压缩 / 安装包</button>
-              <button type="button" class="chip" data-type="repo">代码仓</button>
+            <div id="formatBar" class="chip-row chip-row-sub" hidden role="group" aria-label="File formats">
+              <button type="button" class="chip" data-type="slides" data-i18n="fmtSlides">Slides / PPT</button>
+              <button type="button" class="chip" data-type="pdf" data-i18n="fmtPdf">PDF</button>
+              <button type="button" class="chip" data-type="gdoc" data-i18n="fmtGdoc">Google Docs / Sheets</button>
+              <button type="button" class="chip" data-type="office" data-i18n="fmtOffice">Word / Excel</button>
+              <button type="button" class="chip" data-type="webpage" data-i18n="fmtWebpage">Webpage</button>
+              <button type="button" class="chip" data-type="archive" data-i18n="fmtArchive">Archive / Installer</button>
+              <button type="button" class="chip" data-type="repo" data-i18n="fmtRepo">Repository</button>
             </div>
           </div>
         </details>
       </div>
       <div class="query-context">
-        <h1 id="query">搜索当前网页</h1>
+        <h1 id="query" data-i18n="headingDefault">Search this site</h1>
         <a id="seed" target="_blank" rel="noopener noreferrer"></a>
       </div>
       <div id="typeFilterWrap" class="type-filters">
-        <div id="typeBar" class="chip-row" role="group" aria-label="搜索内容类型">
-          <button type="button" class="chip active" data-type="all">全部</button>
-          <button type="button" class="chip" data-type="interactive">功能/交互</button>
-          <button type="button" class="chip" data-type="docs">文档</button>
-          <button type="button" class="chip" data-type="downloads">下载</button>
-          <button type="button" id="toggleFormats" class="chip chip-sub">格式 ▾</button>
-          <a id="googleFallback" class="google-tab" target="_blank" rel="noopener noreferrer" hidden>Google 搜本站 ↗</a>
+        <div id="typeBar" class="chip-row" role="group" aria-label="Content types">
+          <button type="button" class="chip active" data-type="all" data-i18n="tabAll">All</button>
+          <button type="button" class="chip" data-type="interactive" data-i18n="tabInteractive">Interactive</button>
+          <button type="button" class="chip" data-type="docs" data-i18n="tabDocs">Docs</button>
+          <button type="button" class="chip" data-type="downloads" data-i18n="tabDownloads">Downloads</button>
+          <button type="button" id="toggleFormats" class="chip chip-sub" data-i18n="tabFormatsDown">Formats ▾</button>
+          <a id="googleFallback" class="google-tab" target="_blank" rel="noopener noreferrer" hidden data-i18n="googleSite">Search site on Google ↗</a>
         </div>
       </div>
     </header>
-    <p id="progress" class="status-line" role="status">正在加载…</p>
+    <p id="progress" class="status-line" role="status" data-i18n="loading">Loading…</p>
     <progress id="modelProgress" class="model-progress" max="100" value="0" hidden></progress>
     <div id="lowSpecTip" class="lowspec-tip" hidden>
-      <span>检测到当前显卡推理偏慢，可开启「低配加速」让搜索更快出结果</span>
+      <span data-i18n="lowSpecTipText">Slower GPU detected — enable Low-Spec Fast Mode for quicker results.</span>
       <div class="lowspec-tip-actions">
-        <button type="button" id="enableLowSpecBtn">开启低配加速</button>
-        <button type="button" id="dismissLowSpecBtn">忽略</button>
+        <button type="button" id="enableLowSpecBtn" data-i18n="enableLowSpecBtn">Enable Fast Mode</button>
+        <button type="button" id="dismissLowSpecBtn" data-i18n="dismissBtn">Dismiss</button>
       </div>
     </div>
     <p id="googleBanner" class="banner" hidden>
-      <a id="googleBannerLink" target="_blank" rel="noopener noreferrer">去 Google 搜本站 →</a>
+      <a id="googleBannerLink" target="_blank" rel="noopener noreferrer" data-i18n="googleSiteBanner">Search this site on Google →</a>
     </p>
-    <section id="matches" hidden><h2 class="sr-only">搜索结果</h2><ol class="google-list"></ol></section>
+    <section id="matches" hidden><h2 class="sr-only" data-i18n="resultsSrHeading">Search results</h2><ol class="google-list"></ol></section>
     <details id="leadsWrap" class="leads-drawer" hidden>
-      <summary id="leadsSummary">待验证线索</summary>
+      <summary id="leadsSummary" data-i18n="leadsDefault">Unverified leads</summary>
       <section id="leads" hidden><ol class="google-list"></ol></section>
     </details>
   </main>

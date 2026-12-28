@@ -11,7 +11,10 @@ let offscreenCreatePromise = null
 
 chrome.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true }).catch(() => {})
 
-chrome.omnibox.setDefaultSuggestion({ description: '在当前网页的链接中搜索 %s' })
+const isZhUi = String(chrome.i18n?.getUILanguage?.() || '').toLowerCase().startsWith('zh')
+chrome.omnibox.setDefaultSuggestion({
+  description: isZhUi ? '在当前网页的链接中搜索 %s' : 'Search linked pages on this site for %s',
+})
 
 function cleanHostForPeer(host) {
   return String(host || '').toLowerCase().replace(/^www\d*\./, '')

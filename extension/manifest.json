@@ -16,7 +16,7 @@
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
   },
-  "action": { "default_title": "打开 Turn the Page 侧边栏" },
+  "action": { "default_title": "Open Turn the Page" },
   "side_panel": { "default_path": "results.html" },
   "background": { "service_worker": "background.js", "type": "module" }
 }

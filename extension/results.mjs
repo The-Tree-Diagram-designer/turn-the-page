@@ -2,9 +2,12 @@ import { partition, partitionTiers, certaintyOf, report as reportProgress, evide
 import { crawl, createTask, permissionsForUrl } from './crawler.mjs'
 import { pageUrl } from './parse.mjs'
 import { isSameSiteHost, rank } from './ranking.mjs'
-import { formatLabel, normalizeTargetTypes } from './resource-types.mjs'
+import { normalizeTargetTypes } from './resource-types.mjs'
+import { applyDocumentI18n, formatTypeLabel, getLangPref, setLangPref, t } from './i18n.mjs'
 import { analyzeQueryWithSemantic, ensureSemanticReady, getSemanticBackend, scoreWithSemantic } from './semantic.mjs'
 import { loadTask, saveTask } from './storage.mjs'
+
+applyDocumentI18n()
 
 const searchForm = document.querySelector('#searchForm')
 const queryInput = document.querySelector('#queryInput')
@@ -38,7 +41,7 @@ enableLowSpecBtn?.addEventListener('click', () => {
     localStorage.setItem('pgs-low-spec-mode', 'on')
   }
   if (lowSpecTip) lowSpecTip.hidden = true
-  progress.textContent = '已开启低配加速模式，下次搜索或点击「继续深入」将自动生效。'
+  progress.textContent = t('lowSpecEnabledMsg')
 })
 dismissLowSpecBtn?.addEventListener('click', () => {
   sessionStorage.setItem('pgs-lowspec-dismissed', '1')
@@ -68,6 +71,21 @@ if (duration) {
 }
 const resultLimit = document.querySelector('#resultLimit')
 resultLimit.onchange = () => render(true)
+const uiLang = document.querySelector('#uiLang')
+if (uiLang) {
+  uiLang.value = getLangPref()
+  uiLang.onchange = () => {
+    setLangPref(uiLang.value)
+    applyDocumentI18n()
+    refreshAllSitesPermission().catch(() => {})
+    refreshModelStoreStatus().catch(() => {})
+    if (toggleFormats && formatBar) {
+      toggleFormats.textContent = formatBar.hidden ? t('tabFormatsDown') : t('tabFormatsUp')
+    }
+    if (task) render(true)
+    else refreshActiveTabSeed().catch(() => {})
+  }
+}
 const googleFallback = document.querySelector('#googleFallback')
 const googleBanner = document.querySelector('#googleBanner')
 const googleBannerLink = document.querySelector('#googleBannerLink')
@@ -95,7 +113,7 @@ function handleModelProgress(ev) {
   if (ev.stage === 'downloading') {
     const loadedMb = (ev.loadedBytes / (1024 * 1024)).toFixed(0)
     const totalMb = Math.max(1, Math.round(ev.totalBytes / (1024 * 1024)))
-    if (progress) progress.textContent = `首次下载本地语义模型（${ev.pct}% · ${loadedMb} / ${totalMb} MB）…`
+    if (progress) progress.textContent = t('modelDownloading', { pct: ev.pct, loaded: loadedMb, total: totalMb })
     if (modelProgress) {
       modelProgress.hidden = false
       modelProgress.value = ev.pct
@@ -112,21 +130,21 @@ async function refreshModelStoreStatus() {
     const { getV3ModelStatus } = await import('./v3-model-store.mjs')
     const st = await getV3ModelStatus(new URL('./v3/', import.meta.url))
     if (st.mode === 'bundled') {
-      modelStoreStatus.textContent = '模型状态：已内置本地模型（离线可用）'
+      modelStoreStatus.textContent = t('modelStatusBundled')
       if (clearModelCacheBtn) clearModelCacheBtn.hidden = true
     } else if (st.mode === 'cached') {
       const mb = Math.round(st.cachedBytes / (1024 * 1024))
-      modelStoreStatus.textContent = `模型状态：已缓存到本地（约 ${mb} MB）`
+      modelStoreStatus.textContent = t('modelStatusCached', { mb })
       if (clearModelCacheBtn) clearModelCacheBtn.hidden = false
     } else if (st.mode === 'remote') {
-      modelStoreStatus.textContent = '模型状态：首次搜索时自动下载并缓存（约 426 MB）'
+      modelStoreStatus.textContent = t('modelStatusRemote')
       if (clearModelCacheBtn) clearModelCacheBtn.hidden = st.cachedBytes <= 0
     } else {
-      modelStoreStatus.textContent = '模型状态：轻量规则模式'
+      modelStoreStatus.textContent = t('modelStatusRule')
       if (clearModelCacheBtn) clearModelCacheBtn.hidden = true
     }
   } catch {
-    modelStoreStatus.textContent = '模型状态：未知'
+    modelStoreStatus.textContent = t('modelStatusUnknown')
   }
 }
 
@@ -135,7 +153,7 @@ clearModelCacheBtn?.addEventListener('click', async () => {
     const { clearV3ModelCache } = await import('./v3-model-store.mjs')
     await clearV3ModelCache()
     await refreshModelStoreStatus()
-    if (progress) progress.textContent = '已清除本地模型缓存，下次搜索将自动重新下载。'
+    if (progress) progress.textContent = t('modelCacheCleared')
   } catch {}
 })
 
@@ -186,11 +204,11 @@ async function requestCurrentHostPermission() {
 
 async function refreshAllSitesPermission() {
   const allowed = await chrome.permissions.contains({ origins: ALL_SITE_ORIGINS })
-  allowAllSites.textContent = allowed ? '已允许访问所有网站' : '允许 PGS 访问所有网站'
+  allowAllSites.textContent = allowed ? t('allowedAllSites') : t('allowAllSites')
   allowAllSites.disabled = allowed
   siteAccessStatus.textContent = allowed
-    ? 'PGS 可以搜索从当前页发现的跨站链接。'
-    : '点击后由 Chrome 确认，允许 PGS 搜索跨站链接。'
+    ? t('siteAccessGranted')
+    : t('siteAccessPrompt')
 }
 
 allowAllSites.onclick = async () => {
@@ -203,9 +221,9 @@ allowAllSites.onclick = async () => {
     if (granted) {
       hasPermission = await hasCurrentHostPermission()
       if (task) render(true)
-      progress.textContent = '已允许 PGS 访问所有网站。现在可以搜索跨站链接。'
+      progress.textContent = t('siteAccessReadyMsg')
     } else {
-      siteAccessStatus.textContent = 'Chrome 没有授予权限；可以稍后再点一次。'
+      siteAccessStatus.textContent = t('siteAccessDeniedMsg')
     }
   } catch (error) {
     allowAllSites.disabled = false
@@ -213,21 +231,22 @@ allowAllSites.onclick = async () => {
   }
 }
 
-const status = {
-  ready: '准备搜索',
-  running: '正在搜索',
-  complete: '已搜索所有已发现的页面',
-  depth: '已达到最大深度',
-  pageBudget: '已达到本轮页面数量上限',
-  timeBudget: '已完成本轮极速搜索',
-  paused: '已暂停，可以恢复',
-  stepPaused: '逐轮搜索等待选择',
-  cancelled: '已取消',
-  byteBudget: '本轮网页正文额度已用尽',
-  stopped: '已停止',
-  interrupted: '搜索已中断，可以继续',
-  permission: '需要授权访问网站',
+const statusKey = {
+  ready: 'statusReady',
+  running: 'statusRunning',
+  complete: 'statusComplete',
+  depth: 'statusDepth',
+  pageBudget: 'statusPageBudget',
+  timeBudget: 'statusTimeBudget',
+  paused: 'statusPaused',
+  stepPaused: 'statusStepPaused',
+  cancelled: 'statusCancelled',
+  byteBudget: 'statusByteBudget',
+  stopped: 'statusStopped',
+  interrupted: 'statusInterrupted',
+  permission: 'statusPermission',
 }
+const statusText = code => t(statusKey[code] ?? 'statusReady')
 
 function isPrivateHost(host) {
   return !host || host === 'localhost' || host === '127.0.0.1' || host === '::1' ||
@@ -294,7 +313,7 @@ async function applyTargetTypes(nextTypes) {
 toggleFormats?.addEventListener('click', () => {
   if (!formatBar) return
   formatBar.hidden = !formatBar.hidden
-  toggleFormats.textContent = formatBar.hidden ? '细分格式 ▾' : '细分格式 ▴'
+  toggleFormats.textContent = formatBar.hidden ? t('tabFormatsDown') : t('tabFormatsUp')
 })
 
 document.querySelector('#typeFilterWrap')?.addEventListener('click', event => {
@@ -332,22 +351,23 @@ function renderSection(section, pages) {
     if (page.linkFormat && page.linkFormat !== 'webpage') {
       const badge = document.createElement('span')
       badge.className = 'badge'
-      badge.textContent = formatLabel(page.linkFormat)
+      badge.textContent = formatTypeLabel(page.linkFormat)
       meta.append(badge)
     }
     if (page.tier === 'answer' && Number.isFinite(page.v3?.confidence)) {
       const badge = document.createElement('span')
       badge.className = 'answer-badge'
-      badge.textContent = `高置信 ${(100 * page.v3.confidence).toFixed(0)}%`
+      badge.textContent = t('badgeHighConf', { pct: (100 * page.v3.confidence).toFixed(0) })
       meta.append(badge)
     }
     const tierLabel = page.tier === 'answer' && Number.isFinite(page.v3?.confidence)
-      ? '高置信答案'
-      : page.tier === 'candidate' ? '候选' : '线索'
-    meta.append(page.v3 ? `模型分 ${page.v3.rank.toFixed(2)} · 第 ${page.depth} 层 · ${tierLabel}` :
-      `${page.score} 分 · 第 ${page.depth} 层 · ${tierLabel}`)
+      ? t('tierAnswer')
+      : page.tier === 'candidate' ? t('tierCandidate') : t('tierLead')
+    meta.append(page.v3
+      ? t('metaModel', { score: page.v3.rank.toFixed(2), depth: page.depth, tier: tierLabel })
+      : t('metaRule', { score: page.score, depth: page.depth, tier: tierLabel }))
     const sourceUrl = page.source?.url ?? page.parent
-    if (sourceUrl) meta.append(' · 来源 ', link(sourceUrl))
+    if (sourceUrl) meta.append(t('metaSource'), link(sourceUrl))
     item.append(link(page.url,page), evidence, meta)
     return item
   }))
@@ -387,26 +407,39 @@ function render(force = false) {
 
   start.hidden = Boolean(controller) || !pending.length || task.status === 'cancelled'
   start.disabled = hasPermission && !pending.some(page => page.depth <= task.maxDepth)
-  start.textContent = hasPermission ? (task.attempts ? '继续深入' : '开始搜索') : '授权并搜索'
+  start.textContent = hasPermission ? (task.attempts ? t('continueBtn') : t('startBtn')) : t('authorizeBtn')
   stop.hidden = !controller
   pause.hidden = !controller
   duration.disabled = Boolean(controller)
-  if (task.status === 'paused') start.textContent = '恢复搜索'
+  if (task.status === 'paused') start.textContent = t('resumeBtn')
 
   const inWarmup = Boolean(controller) && (Date.now() - runStartedAt < 1200) && task.attempts < 8
   const message = hasPermission
-    ? (task.status === 'timeBudget' && !task.attempts ? '本轮未抓取到页面，请重试或延长搜索时长' : status[task.status])
-    : status.permission
+    ? (task.status === 'timeBudget' && !task.attempts ? t('statusTimeBudgetEmpty') : statusText(task.status))
+    : statusText('permission')
   const backendHint = (task.useSemantic ?? true) && getSemanticBackend() ? ` · ${getSemanticBackend()}` : ''
-  const shellHint = task.seedIsJsShell ? ' · 检测到动态渲染页面' : ''
-  const hoverHint = isHoveringResults && pendingDeferredRender ? ' · 已暂停刷新以防误触' : ''
+  const shellHint = task.seedIsJsShell ? t('hintJsShell') : ''
+  const hoverHint = isHoveringResults && pendingDeferredRender ? t('hintHoverPaused') : ''
   const { answers, candidates, leads: leadMatches, excluded, matches:contentMatches } = partitionTiers(ranked)
   const certainty = certaintyOf(contentMatches)
-  const certaintyText = certainty === 'reported' ? ' · 高置信报告' : certainty === 'calibrated' ? ' · 已校准' : ''
+  const certaintyText = certainty === 'reported' ? t('hintReported') : certainty === 'calibrated' ? t('hintCalibrated') : ''
   const reported = reportProgress({ matches: answers.map(p => ({ ...p, confidence: p.v3?.confidence })) }, task.notified, 0)
   task.notified = reported.results
-  const fallbackHint = task.v3Fallback ? ` · 神经回退(${task.v3Error || 'load'})` : ''
-  progress.textContent = `${message}${backendHint}${certaintyText}${fallbackHint}${shellHint} · 已尝试 ${task.attempts} 页 · 第 ${reached} 层 · 跳过 ${skipped} 页 · 答案 ${answers.length} / 候选 ${candidates.length} / 线索 ${leadMatches.length}${excluded.length ? ` / 排除 ${excluded.length}` : ''}${hoverHint}`
+  const fallbackHint = task.v3Fallback
+    ? (task.v3FallbackReason === 'no_webgpu' ? t('hintFallbackNoGpu') : t('hintFallbackOther', { err: task.v3Error || 'load' }))
+    : ''
+  const excludedPart = excluded.length ? t('statsExcluded', { n: excluded.length }) : ''
+  progress.textContent = t('statsLine', {
+    prefix: `${message}${backendHint}${certaintyText}${fallbackHint}${shellHint}`,
+    attempts: task.attempts,
+    depth: reached,
+    skipped,
+    answers: answers.length,
+    candidates: candidates.length,
+    leads: leadMatches.length,
+    excludedPart,
+    hover: hoverHint,
+  })
   googleBanner.hidden = !googleUrl
 
   if (!force && (inWarmup || isHoveringResults)) {
@@ -418,7 +451,7 @@ function render(force = false) {
   const shownLeads = leadMatches.slice(0, Math.min(8, Number(resultLimit.value)))
   renderSection(leads, shownLeads)
   if (leadsWrap) leadsWrap.hidden = !shownLeads.length
-  if (leadsSummary) leadsSummary.textContent = `待验证线索（${shownLeads.length}）`
+  if (leadsSummary) leadsSummary.textContent = t('leadsCount', { n: shownLeads.length })
 }
 
 for (const section of [matches, leads]) {
@@ -430,7 +463,7 @@ for (const section of [matches, leads]) {
 }
 
 function report(error) {
-  progress.textContent = `无法继续搜索：${error.message}`
+  progress.textContent = t('errCannotContinue', { msg: error.message })
 }
 
 async function run(timeBudget = 0) {
@@ -454,7 +487,7 @@ async function run(timeBudget = 0) {
   const runPromise = (async () => {
     try {
       await navigator.locks.request(`page-graph:${id}`, { ifAvailable: true }, async lock => {
-        if (!lock) throw new Error('该搜索已在另一个结果页运行')
+        if (!lock) throw new Error(t('errLockedOtherTab'))
         task = await loadTask(id)
         const crawlOpts = {
           timeBudget: continuous ? Infinity : Math.max(0, deadline - Date.now()),
@@ -497,7 +530,7 @@ async function run(timeBudget = 0) {
         }
         if (intentV3 && (!task.attempts || task.neuralState)) {
           try {
-            if (controller) progress.textContent = '正在加载 Turn the Page 神经模型…'
+            if (controller) progress.textContent = t('loadingModel')
             const {openBundle} = await import('./neural-search.mjs')
             crawlOpts.neural = await openBundle({seed:task.url,contextAt:task.createdAt,resume:task.neuralState,query:task.label??task.query,requests:null,ms:timeBudget,lowSpecMode:Boolean(lowSpec?.checked),onProgress:handleModelProgress})
             if (modelProgress) modelProgress.hidden = true
@@ -510,7 +543,7 @@ async function run(timeBudget = 0) {
               delete crawlOpts.querySignals
               delete crawlOpts.scoreLinks
               delete crawlOpts.scorePages
-              if (controller) progress.textContent = '当前设备暂不支持 WebGPU，已自动切换轻量快速模式…'
+              if (controller) progress.textContent = t('noWebGpuFallback')
             }
             console.warn('Turn the Page neural bundle load failed, falling back:', err)
           }
@@ -555,7 +588,7 @@ depth.onchange = async () => {
   if (!task) return
   try {
     await navigator.locks.request(`page-graph:${id}`, { ifAvailable: true }, async lock => {
-      if (!lock) throw new Error('该搜索已在另一个结果页运行')
+      if (!lock) throw new Error(t('errLockedOtherTab'))
       const value = Number(depth.value)
       task = await loadTask(id)
       task.maxDepth = value
@@ -571,7 +604,7 @@ auth.onchange = async () => {
   if (!task) return
   try {
     await navigator.locks.request(`page-graph:${id}`, { ifAvailable: true }, async lock => {
-      if (!lock) throw new Error('该搜索已在另一个结果页运行')
+      if (!lock) throw new Error(t('errLockedOtherTab'))
       const checked = auth.checked
       task = await loadTask(id)
       task.includeCredentials = checked
@@ -587,7 +620,7 @@ semantic.onchange = async () => {
   if (!task) return
   try {
     await navigator.locks.request(`page-graph:${id}`, { ifAvailable: true }, async lock => {
-      if (!lock) throw new Error('该搜索已在另一个结果页运行')
+      if (!lock) throw new Error(t('errLockedOtherTab'))
       const checked = semantic.checked
       task = await loadTask(id)
       task.useSemantic = checked
@@ -639,11 +672,11 @@ async function refreshActiveTabSeed() {
   if (url) {
     seed.href = url
     seed.textContent = url
-    if (!task) progress.textContent = '输入关键词，按回车持续深入搜索（结果实时刷新，随时可点停）。'
+    if (!task) progress.textContent = t('promptIdle')
   } else {
     seed.removeAttribute('href')
     seed.textContent = ''
-    if (!task) progress.textContent = '请先切换到普通网页（http/https）再搜索。'
+    if (!task) progress.textContent = t('promptNeedHttp')
   }
 }
 
@@ -665,7 +698,7 @@ if (isSidePanelMode) {
     let captured = await captureActiveTabSeed(tab)
     const url = captured?.url || pageUrl(tab?.url)
     if (!url) {
-      progress.textContent = '当前标签页不是可搜索的 http/https 网页。'
+      progress.textContent = t('promptNotSearchable')
       return
     }
     id = crypto.randomUUID()
@@ -697,7 +730,7 @@ async function initialize() {
     const url = pageUrl(launch?.url)
     if (!url) {
       depth.disabled = true
-      progress.textContent = '请在普通网页的地址栏输入 pgs 并提交关键词。'
+      progress.textContent = t('promptOmnibox')
       return
     }
     if (launch?.seedHtml || launch?.peerTabs?.length) {
