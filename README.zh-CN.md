@@ -60,7 +60,9 @@
 ### 2. AI Agent 接入对比：Turn the Page MCP vs 微软官方 `@playwright/mcp`（20 道公开多跳题）
 
 - **真实 Claude Code（DeepSeek API）**：平均累计上下文体积 **减少 54%**（`17.45 万 → 8.07 万` Token/题）、对话轮数 **减半**（`11.0 → 5.5` 轮）、工具调用 **减少 55%**、中位耗时 **快 28%**（`16.8s → 12.1s`）、API 成本 **省 29%～48%**（两组均为 20/20 通过）。
-- **100% 本地 `Qwen4-35B-A3B`（8K 上下文，零云端 API）**：通过率从 **85%（17/20）升至 95%（19/20，+10 pp）**，**0 次 8K 上下文溢出崩溃**（Playwright 在 Cloudflare 与 TypeScript 文档页两次爆上下文崩溃），工具调用少 31%。
+- **100% 本地 `Qwen4-35B-A3B`（零云端 API，实测 8K 与 32K 双档位）**：
+  - **8K 上下文**：通过率 **95%（19/20）vs 85%（17/20）**，**0 次溢出崩溃**（Playwright 在 Cloudflare 和 TypeScript 文档页两次爆 8K 崩溃）；
+  - **32K 上下文**：通过率 **19/20 vs 20/20**，工具调用少 **26%**（`3.5 vs 4.7` 次）；但在 24GB 统一内存 Mac 上 27GB 本地模型与 Chrome WebGPU 争抢同一块 GPU，Playwright 平均耗时更短（`28.0s vs 41.8s`）。
 - 全部 20 题定义与逐题原始 JSON 结果公开在 [`benchmarks/`](benchmarks/)，欢迎复现。
 
 ---

@@ -60,7 +60,9 @@
 ### 2. AI Agent MCP: Turn the Page vs Microsoft `@playwright/mcp` (20 Public Multi-Hop Tasks)
 
 - **Claude Code (DeepSeek API)**: **-54% less cumulative context bloat** (`174.5k → 80.7k` tokens/task), **2.0× fewer LLM turns** (`11.0 → 5.5`), **-55% fewer tool calls**, **-28% faster median** (`16.8s → 12.1s`), and **-29% to -48% lower API cost** (both 20/20 verified pass).
-- **100% Local `Qwen4-35B-A3B` (8K ctx, $0 cloud API)**: **95% (19/20) vs 85% (17/20) verified pass (+10 pp)**, **0 context-overflow crashes** (Playwright crashed twice exceeding 8K ctx on Cloudflare & TypeScript docs), and **-31% fewer tool calls**.
+- **100% Local `Qwen4-35B-A3B` ($0 cloud API, tested at both 8K & 32K ctx)**:
+  - At **8K ctx**: **95% (19/20) vs 85% (17/20)** with **0 context crashes** (Playwright overflowed 8K twice on Cloudflare & TypeScript docs);
+  - At **32K ctx**: **19/20 vs 20/20** with **-26% fewer tool calls** (`3.5 vs 4.7`); Playwright was faster on average when 27 GB GGUF + Chrome WebGPU contended on 24 GB unified memory.
 - Full task list & raw per-task JSON results: [`benchmarks/`](benchmarks/).
 
 ---
