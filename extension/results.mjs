@@ -337,6 +337,7 @@ const matchTypesBar = document.querySelector('#matchTypes')
 const matchGroupsBar = document.querySelector('#matchGroups')
 let selectedMatchType = 'all'
 let selectedMatchGroup = 'all'
+let selectedMatchGroupLabel = ''
 let selectedMatchTaskId = null
 let matchGroupsExpanded = false
 const MAX_COLLAPSED_GROUPS = 4
@@ -377,8 +378,9 @@ function makeFacetPill(kind, key, label, count, active, titleText, onPick) {
 function renderMatchTypeBar(typeCounts, total) {
   if (!matchTypesBar) return
   matchTypesBar.replaceChildren()
-  const order = ['webpage', 'docs', 'downloads', 'interactive'].filter(k => typeCounts.has(k))
-  const show = order.length >= 2
+  const order = ['webpage', 'docs', 'downloads', 'interactive']
+    .filter(k => typeCounts.has(k) || selectedMatchType === k)
+  const show = order.length >= 2 || selectedMatchType !== 'all'
   matchTypesBar.hidden = !show
   if (!show) return
   const pick = key => {
@@ -388,7 +390,7 @@ function renderMatchTypeBar(typeCounts, total) {
   }
   matchTypesBar.append(makeFacetPill('type', 'all', t('tabAll'), total, selectedMatchType === 'all', '', pick))
   for (const k of order) {
-    matchTypesBar.append(makeFacetPill('type', k, matchTypeLabel(k), typeCounts.get(k), selectedMatchType === k, '', pick))
+    matchTypesBar.append(makeFacetPill('type', k, matchTypeLabel(k), typeCounts.get(k) || 0, selectedMatchType === k, '', pick))
   }
 }
 
@@ -396,22 +398,23 @@ function renderMatchFacetBar(groups, groupCounts, total) {
   if (!matchGroupsBar) return
   matchGroupsBar.replaceChildren()
   const nonEmpty = groups.filter(g => (groupCounts.get(g.key) || 0) > 0 || selectedMatchGroup === g.key)
-  const show = nonEmpty.length >= 2
+  const show = nonEmpty.length >= 2 || selectedMatchGroup !== 'all'
   matchGroupsBar.hidden = !show
   if (!show) return
-  const pick = key => {
+  const pick = (key, label = '') => {
     if (selectedMatchGroup === key) return
     selectedMatchGroup = key
+    selectedMatchGroupLabel = key === 'all' ? '' : label
     render(true)
   }
-  matchGroupsBar.append(makeFacetPill('group', 'all', t('tabAll'), total, selectedMatchGroup === 'all', '', pick))
+  matchGroupsBar.append(makeFacetPill('group', 'all', t('tabAll'), total, selectedMatchGroup === 'all', '', key => pick(key, '')))
   const visibleGroups = matchGroupsExpanded ? nonEmpty : nonEmpty.slice(0, MAX_COLLAPSED_GROUPS)
   if (!matchGroupsExpanded && selectedMatchGroup !== 'all' && !visibleGroups.some(g => g.key === selectedMatchGroup)) {
     const sel = nonEmpty.find(g => g.key === selectedMatchGroup)
     if (sel) visibleGroups.push(sel)
   }
   for (const g of visibleGroups) {
-    matchGroupsBar.append(makeFacetPill('group', g.key, g.label, groupCounts.get(g.key) || 0, selectedMatchGroup === g.key, g.key, pick))
+    matchGroupsBar.append(makeFacetPill('group', g.key, g.label, groupCounts.get(g.key) || 0, selectedMatchGroup === g.key, g.key, key => pick(key, g.label)))
   }
   const hiddenCount = nonEmpty.length - visibleGroups.length
   if (hiddenCount > 0 || (matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS)) {
@@ -427,8 +430,8 @@ function renderMatchFacetBar(groups, groupCounts, total) {
   }
 }
 
-function renderSection(section, pages, showGroupTag = false) {
-  section.hidden = !pages.length
+function renderSection(section, pages, showGroupTag = false, keepVisible = false) {
+  section.hidden = !pages.length && !keepVisible
   section.querySelector('ol').replaceChildren(...pages.map(page => {
     const item = document.createElement('li')
     if (page.tier === 'answer') item.className = 'is-answer'
@@ -552,6 +555,7 @@ function render(force = false) {
     selectedMatchTaskId = task.id
     selectedMatchType = 'all'
     selectedMatchGroup = 'all'
+    selectedMatchGroupLabel = ''
     matchGroupsExpanded = false
   }
   let matchScope = '/'
@@ -560,10 +564,10 @@ function render(force = false) {
     matchScope = /\.[a-z0-9]+$/i.test(p) ? new URL('.', task.url).pathname : p
   } catch {}
   const maxShown = Math.max(10, Number(resultLimit.value) || 20)
-  // Only build facets from genuinely relevant top results, never irrelevant background-crawled pages.
-  const facetPool = contentMatches
+  // Discover clean facet chips from top relevant hits, but filter & preserve active selections across all relevant hits
+  // so live re-ranking never evicts a user's chosen category chip or resets it back to "All".
+  const allRelevant = contentMatches
     .filter(p => Boolean(p.content) || Boolean(p.v3 && p.v3.rank > 0))
-    .slice(0, Math.max(20, maxShown))
   const pagesWithTitles = pages.map(p => ({
     url: p.url,
     title: p.pageTitle || p.extractedTitle || '',
@@ -582,23 +586,40 @@ function render(force = false) {
     } catch {}
   }
   const typeCounts = new Map()
-  for (const p of facetPool) {
+  for (const p of allRelevant) {
     const b = matchTypeBucket(p)
     typeCounts.set(b, (typeCounts.get(b) || 0) + 1)
   }
-  if (typeCounts.size < 2 || (selectedMatchType !== 'all' && !typeCounts.has(selectedMatchType))) {
-    selectedMatchType = 'all'
-  }
-  renderMatchTypeBar(typeCounts, facetPool.length)
+  renderMatchTypeBar(typeCounts, allRelevant.length)
   const typeFiltered = selectedMatchType === 'all'
-    ? facetPool
-    : facetPool.filter(p => matchTypeBucket(p) === selectedMatchType)
-  for (const p of facetPool) {
+    ? allRelevant
+    : allRelevant.filter(p => matchTypeBucket(p) === selectedMatchType)
+  for (const p of allRelevant) {
     if (!p.title && (p.pageTitle || p.extractedTitle)) p.title = p.pageTitle || p.extractedTitle
   }
-  const matchGroups = annotateGroups(facetPool, pagesWithTitles, matchScope, matchLinkLabels)
-  if (matchGroups.length < 2 || (selectedMatchGroup !== 'all' && !matchGroups.some(g => g.key === selectedMatchGroup))) {
-    selectedMatchGroup = 'all'
+  const allGroups = annotateGroups(allRelevant, pagesWithTitles, matchScope, matchLinkLabels)
+  const allGroupByKey = new Map(allGroups.map(g => [g.key, g]))
+  if (selectedMatchGroup !== 'all' && allGroupByKey.has(selectedMatchGroup)) {
+    selectedMatchGroupLabel = allGroupByKey.get(selectedMatchGroup).label
+  }
+  const topForGroups = typeFiltered.slice(0, Math.max(20, maxShown))
+  const topGroupCounts = new Map()
+  for (const p of topForGroups) {
+    const k = p.groupKey || '/'
+    topGroupCounts.set(k, (topGroupCounts.get(k) || 0) + 1)
+  }
+  const matchGroups = [...topGroupCounts.keys()]
+    .map(key => allGroupByKey.get(key))
+    .filter(Boolean)
+    .sort((a, b) => (topGroupCounts.get(b.key) - topGroupCounts.get(a.key)) || (b.count - a.count))
+  if (selectedMatchGroup !== 'all' && !matchGroups.some(g => g.key === selectedMatchGroup)) {
+    const existing = allGroupByKey.get(selectedMatchGroup)
+    matchGroups.push(existing || {
+      key: selectedMatchGroup,
+      label: selectedMatchGroupLabel || selectedMatchGroup,
+      count: 0,
+      filesCount: 0,
+    })
   }
   const groupCounts = new Map()
   for (const p of typeFiltered) {
@@ -606,11 +627,13 @@ function render(force = false) {
     groupCounts.set(k, (groupCounts.get(k) || 0) + 1)
   }
   renderMatchFacetBar(matchGroups, groupCounts, typeFiltered.length)
-  const baseMatches = facetPool.length ? typeFiltered : contentMatches
+  const baseMatches = allRelevant.length ? typeFiltered : contentMatches
   const visibleMatches = selectedMatchGroup === 'all'
     ? baseMatches
     : baseMatches.filter(p => (p.groupKey || '/') === selectedMatchGroup)
-  renderSection(matches, visibleMatches.slice(0, maxShown), matchGroups.length >= 2 && selectedMatchGroup === 'all')
+  const keepMatchesVisible = Boolean(allRelevant.length || contentMatches.length) &&
+    (selectedMatchGroup !== 'all' || selectedMatchType !== 'all')
+  renderSection(matches, visibleMatches.slice(0, maxShown), matchGroups.length >= 2 && selectedMatchGroup === 'all', keepMatchesVisible)
   const shownLeads = leadMatches.slice(0, Math.min(8, Number(resultLimit.value)))
   renderSection(leads, shownLeads)
   if (leadsWrap) leadsWrap.hidden = !shownLeads.length

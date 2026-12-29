@@ -9,7 +9,7 @@ export function mountScan(drawer,auth) {
   const files=r=>r.includeAttachments?' · '+t('scanFileCount',{n:r.filesIndexed,f:r.filesSkipped}):''
   const reuse=el('scanReuse')
   const stats=el('scanStats'), list=el('scanList'), hits=el('scanHits'), typeBar=el('scanTypes'), groupBar=el('scanGroups')
-  let port, scanId, poll, debounce, generation=0, revision=0, source, lastResult=null, selectedType='all', selectedGroup='all', groupsExpanded=false
+  let port, scanId, poll, debounce, generation=0, revision=0, source, lastResult=null, selectedType='all', selectedGroup='all', selectedGroupLabel='', groupsExpanded=false
   const MAX_COLLAPSED=4
   async function call(action,params={}) {
     const r=await chrome.runtime.sendMessage({target:'background',action,params})
@@ -39,6 +39,7 @@ export function mountScan(drawer,auth) {
       } else {
         if (selectedGroup===key) return
         selectedGroup=key
+        selectedGroupLabel=key==='all' ? '' : label
       }
       renderHits()
     }
@@ -78,24 +79,26 @@ export function mountScan(drawer,auth) {
       const b=kindBucket(page)
       typeCounts.set(b, (typeCounts.get(b)||0)+1)
     }
-    const typeKeys=['webpage','pdf','office'].filter(k=>typeCounts.has(k))
-    const hasTypes=typeKeys.length>=2
-    if (!hasTypes || (selectedType!=='all' && !typeCounts.has(selectedType))) selectedType='all'
+    const typeKeys=['webpage','pdf','office'].filter(k=>typeCounts.has(k) || selectedType===k)
+    const hasTypes=typeKeys.length>=2 || selectedType!=='all'
     if (typeBar) {
       typeBar.replaceChildren()
       typeBar.hidden=!hasTypes
       if (hasTypes) {
         typeBar.append(makePill('type', 'all', t('tabAll'), r.total, selectedType==='all'))
         for (const k of typeKeys) {
-          typeBar.append(makePill('type', k, bucketLabel(k), typeCounts.get(k), selectedType===k))
+          typeBar.append(makePill('type', k, bucketLabel(k), typeCounts.get(k)||0, selectedType===k))
         }
       }
     }
     const afterType=selectedType==='all' ? r.matches : r.matches.filter(p=>kindBucket(p)===selectedType)
-    const hasGroups=Array.isArray(r.groups) && r.groups.length>=2
-    if (!hasGroups || (selectedGroup!=='all' && !r.groups.some(g=>g.key===selectedGroup))) {
-      selectedGroup='all'
+    const groups=Array.isArray(r.groups) ? [...r.groups] : []
+    if (selectedGroup!=='all') {
+      const matched=groups.find(g=>g.key===selectedGroup)
+      if (matched) selectedGroupLabel=matched.label
+      else groups.push({key:selectedGroup, label:selectedGroupLabel || selectedGroup, count:0, filesCount:0})
     }
+    const hasGroups=groups.length>=2 || selectedGroup!=='all'
     const groupCounts=new Map()
     for (const page of afterType) {
       const key=page.groupKey || '/'
@@ -105,12 +108,12 @@ export function mountScan(drawer,auth) {
       ? afterType
       : afterType.filter(p=>(p.groupKey||'/')===selectedGroup)
     hits.textContent=t(r.includeAttachments?'scanSources':'scanHits',{n:visible.length})+
-      (hasGroups && selectedGroup==='all' ? ' · '+t('scanGroupCount',{g:r.groups.length}) : '')
+      (hasGroups && selectedGroup==='all' ? ' · '+t('scanGroupCount',{g:groups.length}) : '')
     if (groupBar) {
       groupBar.replaceChildren()
-      const nonEmpty=hasGroups ? r.groups.filter(g=>(groupCounts.get(g.key)||0)>0 || selectedGroup===g.key) : []
-      groupBar.hidden=nonEmpty.length<2
-      if (nonEmpty.length>=2) {
+      const nonEmpty=hasGroups ? groups.filter(g=>(groupCounts.get(g.key)||0)>0 || selectedGroup===g.key) : []
+      groupBar.hidden=nonEmpty.length<2 && selectedGroup==='all'
+      if (!groupBar.hidden) {
         groupBar.append(makePill('group', 'all', t('tabAll'), afterType.length, selectedGroup==='all'))
         const shown=groupsExpanded ? nonEmpty : nonEmpty.slice(0, MAX_COLLAPSED)
         if (!groupsExpanded && selectedGroup!=='all' && !shown.some(g=>g.key===selectedGroup)) {
@@ -134,18 +137,22 @@ export function mountScan(drawer,auth) {
     const showTag=hasGroups && selectedGroup==='all'
     for (const page of visible) list.append(renderHitItem(page, showTag))
   }
-  function filter() {
+  function filter(preserveSelection=false) {
     const id=++revision
     clearTimeout(debounce)
-    lastResult=null
-    selectedType='all'
-    selectedGroup='all'
-    groupsExpanded=false
-    list.replaceChildren()
-    if (typeBar) { typeBar.replaceChildren(); typeBar.hidden=true }
-    if (groupBar) { groupBar.replaceChildren(); groupBar.hidden=true }
-    hits.textContent=''
+    if (!preserveSelection) {
+      lastResult=null
+      selectedType='all'
+      selectedGroup='all'
+      selectedGroupLabel=''
+      groupsExpanded=false
+      list.replaceChildren()
+      if (typeBar) { typeBar.replaceChildren(); typeBar.hidden=true }
+      if (groupBar) { groupBar.replaceChildren(); groupBar.hidden=true }
+      hits.textContent=''
+    }
     if (!scanId || !find.value.trim()) return
+    const delay=preserveSelection ? 0 : (regex.checked?300:45)
     debounce=setTimeout(async()=>{
       try {
         const r=await call('grep_cache',{scanId,query:find.value,regex:regex.checked})
@@ -153,7 +160,7 @@ export function mountScan(drawer,auth) {
         lastResult=r
         renderHits()
       } catch(e) { if (id===revision) hits.textContent=e.message }
-    },regex.checked?300:45)
+    },delay)
   }
   function halt() {
     generation++
@@ -226,7 +233,7 @@ export function mountScan(drawer,auth) {
         find.disabled=false
         if (r.status==='running') {
           poll=setTimeout(()=>call('site_status',{scanId}).then(show,e=>{if(run===generation) fail(e)}),250)
-        } else { halt(); filter() }
+        } else { halt(); filter(true) }
         stats.textContent=(r.cacheLimitReached?t('scanFull')+' · ':r.status==='running'?t('statusRunning')+' · ':r.status==='timeout'?t('statusTimeBudget')+' · ':'')+
           t('scanStats',{n:r.indexed-r.filesIndexed,f:r.failed,t:r.truncated})+files(r)+' · '+(r.bytes/1048576).toFixed(2)+' MiB'
       }
@@ -238,7 +245,7 @@ export function mountScan(drawer,auth) {
   el('stop').addEventListener('click',halt)
   el('searchForm').addEventListener('submit',halt)
   el('scanClear').onclick=()=>{reset(); call('clear_site_cache',{all:true}).catch(fail)}
-  find.oninput=regex.onchange=filter
+  find.oninput=regex.onchange=()=>filter(false)
   drawer.addEventListener('toggle',()=>{if(!drawer.open) halt()})
   attachments.addEventListener('change',()=>{reset();initScope(true)})
   auth.addEventListener('change',()=>{reset();initScope()})
