@@ -55,8 +55,33 @@ function docTerms(text) {
   const t=tokens(text), chars=[...t.join('')]
   const w=new Set(t)
   for(const s of camelSubtokens(text)) w.add(s)
-  return [expandDocTokens(w),new Set(chars.slice(1).map((v,i)=>chars[i]+v))]
+  return [expandDocTokens(w),new Set(chars.slice(1).map((v,i)=>chars[i]+v)),t]
 }
+// Symmetric compound-word matching: matches "VEXcode" <-> "VEX Code", "vexcode" <-> "VEX Code", and "VEX code" <-> "vexcode"
+// with zero false positives on unrelated pages.
+function smartMatchCount(q, qSeq, docWords, docSeq) {
+  const hitSet = new Set()
+  for (const qt of q) {
+    if (docWords.has(qt)) { hitSet.add(qt); continue }
+    if (qt.length >= 4 && docSeq && docSeq.length >= 2) {
+      for (let i = 0; i < docSeq.length - 1; i++) {
+        if (docSeq[i].length + docSeq[i + 1].length === qt.length && docSeq[i] + docSeq[i + 1] === qt) {
+          hitSet.add(qt); break
+        }
+      }
+    }
+  }
+  if (qSeq && qSeq.length >= 2) {
+    for (let i = 0; i < qSeq.length - 1; i++) {
+      const a = qSeq[i], b = qSeq[i + 1]
+      if ((!hitSet.has(a) || !hitSet.has(b)) && a.length >= 2 && b.length >= 2 && docWords.has(a + b)) {
+        hitSet.add(a); hitSet.add(b)
+      }
+    }
+  }
+  return hitSet.size
+}
+const smartCoverage = (q, qSeq, docWords, docSeq) => smartMatchCount(q, qSeq, docWords, docSeq) / Math.max(1, q.size)
 const freq = values => {
   const f=new Map()
   for(const v of values) f.set(v,(f.get(v)??0)+1)
@@ -83,21 +108,21 @@ export function graph(query,pages) {
       degree[j]++
     }
   })
-  const n=order.size, urls=[...order.keys()], [q,g]=terms(query), docs=[]
+  const n=order.size, urls=[...order.keys()], qSeq=tokens(query), [q,g]=terms(query), docs=[]
   const x=urls.map((url,i)=>{
-    const u=new URL(url),[words,grams]=docTerms(decoded(u.pathname+' '+u.search.slice(1))), row=zeros(15)
+    const u=new URL(url),[words,grams,urlSeq]=docTerms(decoded(u.pathname+' '+u.search.slice(1))), row=zeros(15)
     docs.push(words)
-    row[0]=coverage(q,words); row[2]=coverage(g,grams)
+    row[0]=smartCoverage(q,qSeq,words,urlSeq); row[2]=coverage(g,grams)
     if(i<m){
-      const p=pages[i], [w,b]=docTerms([...p.titles,...p.headings].join(' '))
-      const bodyW=docTerms(p.paragraphs.join(' '))[0]
-      row[4]=coverage(q,w);row[5]=coverage(q,bodyW)
+      const p=pages[i], [w,b,titleSeq]=docTerms([...p.titles,...p.headings].join(' '))
+      const [bodyW,,bodySeq]=docTerms(p.paragraphs.join(' '))
+      row[4]=smartCoverage(q,qSeq,w,titleSeq);row[5]=smartCoverage(q,qSeq,bodyW,bodySeq)
       row[2]=Math.max(row[2],coverage(g,b)); row[14]=1
     }
     const from=refs.get(url)??[]
     for(const [,label,main] of from){
-      const [w,b]=docTerms(label)
-      row[1]=Math.max(row[1],coverage(q,w));row[2]=Math.max(row[2],coverage(g,b))
+      const [w,b,lblSeq]=docTerms(label)
+      row[1]=Math.max(row[1],smartCoverage(q,qSeq,w,lblSeq));row[2]=Math.max(row[2],coverage(g,b))
       row[6]=Math.max(row[6],Number(main))
     }
     row[7]=1/(1+depth.get(url));row[8]=from.length;row[9]=new Set(from.map(([j])=>origins[j])).size
@@ -157,8 +182,9 @@ export function views(state,opened) {
 }
 
 function relevance(query,text) {
-  const [q,g]=terms(query),[w,b]=docTerms(text)
-  return .5*coverage(q,w)+.3*coverage(g,b)+.15*match(q,w)/Math.sqrt(Math.max(w.size,1))+
+  const qSeq=tokens(query),[q,g]=terms(query),[w,b,dSeq]=docTerms(text)
+  const mc=smartMatchCount(q,qSeq,w,dSeq)
+  return .5*(mc/Math.max(1,q.size))+.3*coverage(g,b)+.15*mc/Math.sqrt(Math.max(w.size,1))+
     .2*Number(Boolean(query.trim())&&lower(text).includes(lower(query)))
 }
 function blocks(p) {
@@ -240,7 +266,7 @@ function pack(tokenizer,query,opened,url,units,limit) {
     add({order:-1,off:0,ids:encode(decoded(url))},24)
     const pins=selected.length
     const ws=windows(units.filter(b=>b!==title&&b.kind!=='url'),tokenizer,144,0)
-    const docs=ws.map(w=>docTokens(w.text)),q=new Set(tokens(query)),n=ws.length
+    const docs=ws.map(w=>docTokens(w.text)),qRaw=tokens(query),q=new Set([...qRaw,...camelSubtokens(query)]),n=ws.length
     const avg=Math.max(1,sum(docs.map(d=>d.length))/Math.max(1,n))
     const df=freq(docs.flatMap(d=>[...new Set(d)]))
     let parent
@@ -299,7 +325,10 @@ export function prepare(state,opened,tokenizer,k=12,history=[0,0,0,0],limit=384)
   const src=opened?[]:sources(query,pages)
   const cards=[],ids=[],dual=new Map(),temporal=[]
   const local=state.contextState,rawModelQuery=local?.ctx.modelQuery??query
-  const modelQuery=rawModelQuery.replace(/(\d)([a-zA-Z]{3,})/g,'$1 $2')
+  const modelQuery=rawModelQuery
+    .replace(/(\d)([a-zA-Z]{3,})/g,'$1 $2')
+    .replace(/([a-z])([A-Z])/g,'$1 $2')
+    .replace(/([A-Z]{2,})([a-z]{2,})/g,'$1 $2')
   urls.forEach((url,i)=>{
     const c=opened?{features:zeros(8),units:blocks(pages[i])}:card(state,url,src)
     cards.push(c.features)

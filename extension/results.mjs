@@ -470,11 +470,21 @@ function renderSection(section, pages, showGroupTag = false, keepVisible = false
     evidence.className = 'snippet'
     const {snippet} = getEvidence(page, task.label ?? task.query, 180)
     const q = task.label.trim()
-    const offset = snippet.toLowerCase().indexOf(q.toLowerCase())
+    let offset = q ? snippet.toLowerCase().indexOf(q.toLowerCase()) : -1
+    let matchLen = q.length
+    if (q && offset < 0) {
+      // Also highlight space/case-insensitive compound matches (e.g. "VEXcode" highlighting "VEX Code").
+      const compact = q.replace(/[\s_-]+/g, '')
+      if (compact.length >= 4 && compact.length <= 48) {
+        const flexRe = new RegExp([...compact].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s_-]*'), 'i')
+        const m = flexRe.exec(snippet)
+        if (m) { offset = m.index; matchLen = m[0].length }
+      }
+    }
     if (q && offset >= 0) {
       const mark = document.createElement('mark')
-      mark.textContent = snippet.slice(offset, offset + q.length)
-      evidence.append(snippet.slice(0, offset), mark, snippet.slice(offset + q.length))
+      mark.textContent = snippet.slice(offset, offset + matchLen)
+      evidence.append(snippet.slice(0, offset), mark, snippet.slice(offset + matchLen))
     } else evidence.textContent = snippet
     const meta = document.createElement('p')
     meta.className = 'meta'
