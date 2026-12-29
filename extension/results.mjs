@@ -348,32 +348,31 @@ document.querySelector('#typeFilterWrap')?.addEventListener('click', event => {
 const matchTypesBar = document.querySelector('#matchTypes')
 const matchGroupsBar = document.querySelector('#matchGroups')
 let selectedMatchType = 'all'
-let selectedMatchGroup = 'all'
-let selectedMatchGroupLabel = ''
+let selectedMatchGroups = new Set()
+let selectedMatchGroupLabels = new Map()
 let selectedMatchTaskId = null
 let matchGroupsExpanded = false
 let seenMatchGroupOrder = []
 const MAX_COLLAPSED_GROUPS = 3
 
 function matchTypeBucket(page) {
-  const cat = page.linkCategory
-  if (cat === 'docs') return 'docs'
-  if (cat === 'downloads') return 'downloads'
-  if (cat === 'interactive') return 'interactive'
+  if (page.linkFormat === 'pdf') return 'pdf'
+  if (['office', 'slides', 'gdoc'].includes(page.linkFormat)) return 'office'
+  if (page.linkCategory === 'downloads' && page.isLeafResource) return 'downloads'
   return 'webpage'
 }
 
 function matchTypeLabel(key) {
-  if (key === 'docs') return t('tabDocs')
+  if (key === 'pdf') return t('typePdf')
+  if (key === 'office') return t('typeOffice')
   if (key === 'downloads') return t('tabDownloads')
-  if (key === 'interactive') return t('tabInteractive')
   return t('typeWebpage')
 }
 
-function makeFacetPill(kind, key, label, count, active, titleText, onPick) {
+function makeFacetPill(kind, key, label, count, active, titleText, onPick, cls = 'facet-pill') {
   const btn = document.createElement('button')
   btn.type = 'button'
-  btn.className = 'facet-pill' + (active ? ' active' : '')
+  btn.className = cls + (active ? ' active' : '')
   btn.dataset[kind] = key
   btn.setAttribute('aria-pressed', String(active))
   if (titleText) btn.title = titleText
@@ -391,7 +390,7 @@ function makeFacetPill(kind, key, label, count, active, titleText, onPick) {
 function renderMatchTypeBar(typeCounts, total) {
   if (!matchTypesBar) return
   matchTypesBar.replaceChildren()
-  const order = ['webpage', 'docs', 'downloads', 'interactive']
+  const order = ['webpage', 'pdf', 'office', 'downloads']
     .filter(k => typeCounts.has(k) || selectedMatchType === k)
   const show = order.length >= 2 || selectedMatchType !== 'all'
   matchTypesBar.hidden = !show
@@ -401,35 +400,47 @@ function renderMatchTypeBar(typeCounts, total) {
     selectedMatchType = key
     render(true)
   }
-  matchTypesBar.append(makeFacetPill('type', 'all', t('tabAll'), total, selectedMatchType === 'all', '', pick))
+  matchTypesBar.append(makeFacetPill('type', 'all', t('tabAll'), total, selectedMatchType === 'all', '', pick, 'facet-tab'))
   for (const k of order) {
-    matchTypesBar.append(makeFacetPill('type', k, matchTypeLabel(k), typeCounts.get(k) || 0, selectedMatchType === k, '', pick))
+    matchTypesBar.append(makeFacetPill('type', k, matchTypeLabel(k), typeCounts.get(k) || 0, selectedMatchType === k, '', pick, 'facet-tab'))
   }
 }
 
 function renderMatchFacetBar(groups, groupCounts, total) {
   if (!matchGroupsBar) return
   matchGroupsBar.replaceChildren()
-  const nonEmpty = groups.filter(g => (groupCounts.get(g.key) || 0) > 0 || selectedMatchGroup === g.key)
-  const show = nonEmpty.length >= 2 || selectedMatchGroup !== 'all'
+  const nonEmpty = groups.filter(g => (groupCounts.get(g.key) || 0) > 0 || selectedMatchGroups.has(g.key))
+  const show = nonEmpty.length >= 2 || selectedMatchGroups.size > 0
   matchGroupsBar.hidden = !show
   matchGroupsBar.classList.toggle('is-expanded', matchGroupsExpanded)
   if (!show) return
   const pick = (key, label = '') => {
-    if (selectedMatchGroup === key) return
-    selectedMatchGroup = key
-    selectedMatchGroupLabel = key === 'all' ? '' : label
+    if (key === 'all') {
+      if (selectedMatchGroups.size === 0) return
+      selectedMatchGroups.clear()
+      selectedMatchGroupLabels.clear()
+    } else if (selectedMatchGroups.has(key)) {
+      selectedMatchGroups.delete(key)
+      selectedMatchGroupLabels.delete(key)
+    } else {
+      selectedMatchGroups.add(key)
+      if (label) selectedMatchGroupLabels.set(key, label)
+    }
     render(true)
   }
-  matchGroupsBar.append(makeFacetPill('group', 'all', t('tabAll'), total, selectedMatchGroup === 'all', '', key => pick(key, '')))
+  matchGroupsBar.append(makeFacetPill('group', 'all', t('tabAll'), total, selectedMatchGroups.size === 0, '', key => pick(key, '')))
   const shouldCollapse = !matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS + 1
   const visibleGroups = shouldCollapse ? nonEmpty.slice(0, MAX_COLLAPSED_GROUPS) : nonEmpty
-  if (shouldCollapse && selectedMatchGroup !== 'all' && !visibleGroups.some(g => g.key === selectedMatchGroup)) {
-    const sel = nonEmpty.find(g => g.key === selectedMatchGroup)
-    if (sel) visibleGroups.push(sel)
+  if (shouldCollapse && selectedMatchGroups.size > 0) {
+    for (const selKey of selectedMatchGroups) {
+      if (!visibleGroups.some(g => g.key === selKey)) {
+        const sel = nonEmpty.find(g => g.key === selKey)
+        if (sel) visibleGroups.push(sel)
+      }
+    }
   }
   for (const g of visibleGroups) {
-    matchGroupsBar.append(makeFacetPill('group', g.key, g.label, groupCounts.get(g.key) || 0, selectedMatchGroup === g.key, g.key, key => pick(key, g.label)))
+    matchGroupsBar.append(makeFacetPill('group', g.key, g.label, groupCounts.get(g.key) || 0, selectedMatchGroups.has(g.key), g.key, key => pick(key, g.label)))
   }
   const hiddenCount = nonEmpty.length - visibleGroups.length
   if (hiddenCount > 0 || (matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS + 1)) {
@@ -597,8 +608,8 @@ function render(force = false) {
   if (selectedMatchTaskId !== task.id) {
     selectedMatchTaskId = task.id
     selectedMatchType = 'all'
-    selectedMatchGroup = 'all'
-    selectedMatchGroupLabel = ''
+    selectedMatchGroups = new Set()
+    selectedMatchGroupLabels = new Map()
     matchGroupsExpanded = false
     seenMatchGroupOrder = []
   }
@@ -643,8 +654,10 @@ function render(force = false) {
   }
   const allGroups = annotateGroups(allRelevant, pagesWithTitles, matchScope, matchLinkLabels)
   const allGroupByKey = new Map(allGroups.map(g => [g.key, g]))
-  if (selectedMatchGroup !== 'all' && allGroupByKey.has(selectedMatchGroup)) {
-    selectedMatchGroupLabel = allGroupByKey.get(selectedMatchGroup).label
+  for (const selKey of selectedMatchGroups) {
+    if (allGroupByKey.has(selKey)) {
+      selectedMatchGroupLabels.set(selKey, allGroupByKey.get(selKey).label)
+    }
   }
   const groupCounts = new Map()
   for (const p of typeFiltered) {
@@ -660,33 +673,33 @@ function render(force = false) {
   // Append-only stable chip ordering: only lock order once >=2 groups are actually visible (don't freeze seed '/' into slot 0),
   // then newly discovered groups strictly append at the end so existing chips never jump under the cursor.
   const candidateKeys = [...topGroupCounts.keys()].filter(key => allGroupByKey.has(key))
-  const shouldLockOrder = seenMatchGroupOrder.length > 0 || candidateKeys.length >= 2 || selectedMatchGroup !== 'all'
+  const shouldLockOrder = seenMatchGroupOrder.length > 0 || candidateKeys.length >= 2 || selectedMatchGroups.size > 0
   if (shouldLockOrder) {
     const seenSet = new Set(seenMatchGroupOrder)
     const newcomers = candidateKeys
       .filter(key => !seenSet.has(key))
       .sort((a, b) => (topGroupCounts.get(b) - topGroupCounts.get(a)) || ((allGroupByKey.get(b)?.count || 0) - (allGroupByKey.get(a)?.count || 0)))
     for (const key of newcomers) seenMatchGroupOrder.push(key)
-    if (selectedMatchGroup !== 'all' && !seenMatchGroupOrder.includes(selectedMatchGroup)) {
-      seenMatchGroupOrder.push(selectedMatchGroup)
+    for (const selKey of selectedMatchGroups) {
+      if (!seenMatchGroupOrder.includes(selKey)) seenMatchGroupOrder.push(selKey)
     }
   }
   const matchGroups = (shouldLockOrder ? seenMatchGroupOrder : candidateKeys)
-    .filter(key => topGroupCounts.has(key) || (groupCounts.get(key) || 0) > 0 || key === selectedMatchGroup)
+    .filter(key => topGroupCounts.has(key) || (groupCounts.get(key) || 0) > 0 || selectedMatchGroups.has(key))
     .map(key => allGroupByKey.get(key) || {
       key,
-      label: (key === selectedMatchGroup ? selectedMatchGroupLabel : '') || key,
+      label: selectedMatchGroupLabels.get(key) || key,
       count: 0,
       filesCount: 0,
     })
   renderMatchFacetBar(matchGroups, groupCounts, typeFiltered.length)
   const baseMatches = allRelevant.length ? typeFiltered : contentMatches
-  const visibleMatches = selectedMatchGroup === 'all'
+  const visibleMatches = selectedMatchGroups.size === 0
     ? baseMatches
-    : baseMatches.filter(p => (p.groupKey || '/') === selectedMatchGroup)
+    : baseMatches.filter(p => selectedMatchGroups.has(p.groupKey || '/'))
   const keepMatchesVisible = Boolean(allRelevant.length || contentMatches.length) &&
-    (selectedMatchGroup !== 'all' || selectedMatchType !== 'all')
-  renderSection(matches, visibleMatches.slice(0, maxShown), matchGroups.length >= 2 && selectedMatchGroup === 'all', keepMatchesVisible)
+    (selectedMatchGroups.size > 0 || selectedMatchType !== 'all')
+  renderSection(matches, visibleMatches.slice(0, maxShown), matchGroups.length >= 2 && selectedMatchGroups.size !== 1, keepMatchesVisible)
   const shownLeads = leadMatches.slice(0, Math.min(8, Number(resultLimit.value)))
   renderSection(leads, shownLeads)
   if (leadsWrap) leadsWrap.hidden = !shownLeads.length
@@ -968,16 +981,21 @@ if (isSidePanelMode) {
   chrome.tabs.onUpdated?.addListener((_, info, tab) => {
     if (!task && tab?.active && info.url) refreshActiveTabSeed().catch(() => {})
   })
+  let submitSeq = 0
   searchForm.onsubmit = async event => {
     event.preventDefault()
     const query = queryInput.value.trim()
     if (!query) return
+    const mySeq = ++submitSeq
     if (controller) {
       controller.abort('cancel')
       try { await activeRun } catch {}
     }
+    if (mySeq !== submitSeq) return
     const tab = await findSearchableTab()
+    if (mySeq !== submitSeq) return
     let captured = await captureActiveTabSeed(tab)
+    if (mySeq !== submitSeq) return
     const url = captured?.url || pageUrl(tab?.url)
     if (!url) {
       progress.textContent = t('promptNotSearchable')
@@ -989,9 +1007,17 @@ if (isSidePanelMode) {
     task.useSemantic = semantic.checked
     task.maxDepth = Number(depth.value) || Number.MAX_SAFE_INTEGER
     await saveTask(task)
+    if (mySeq !== submitSeq) return
     hasPermission = await hasCurrentHostPermission()
     if (!hasPermission) hasPermission = await requestCurrentHostPermission()
+    if (mySeq !== submitSeq) return
     if (!captured && hasPermission) captured = await captureActiveTabSeed(tab)
+    if (mySeq !== submitSeq) return
+    if (controller) {
+      controller.abort('cancel')
+      try { await activeRun } catch {}
+    }
+    if (mySeq !== submitSeq) return
     pendingSeed = captured && captured.url === task.url ? captured : null
     render(true)
     if (hasPermission) await run(Number(duration.value))

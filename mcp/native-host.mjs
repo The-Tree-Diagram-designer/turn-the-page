@@ -59,9 +59,10 @@ mkdirSync(dirname(SOCKET_PATH), { recursive: true, mode: 0o700 })
 try { unlinkSync(SOCKET_PATH) } catch {}
 
 const server = createServer(socket => {
+  socket.setEncoding('utf8')
   let lineBuf = ''
   socket.on('data', chunk => {
-    lineBuf += chunk.toString('utf8')
+    lineBuf += chunk
     let nlIdx
     while ((nlIdx = lineBuf.indexOf('\n')) !== -1) {
       const line = lineBuf.slice(0, nlIdx).trim()

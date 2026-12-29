@@ -31,11 +31,24 @@ const segmenter = typeof Intl?.Segmenter === 'function'
   : null
 
 export function normalize(value) {
-  return String(value ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
+  return String(value ?? '')
+    .normalize('NFKC')
+    .replace(/[\u00c0-\u024f\u1e00-\u1eff]/gu, ch => ch.normalize('NFD').replace(/[\u0300-\u036f]/gu, ''))
+    .toLowerCase()
+    .replace(/\s+/gu, ' ')
+    .trim()
+}
+
+function normalizeTechSymbols(text) {
+  return text
+    .replace(/(^|[^\p{L}\p{N}])c\+\+(?=$|[^\p{L}\p{N}+])/giu, '$1cpp')
+    .replace(/(^|[^\p{L}\p{N}])c#(?=$|[^\p{L}\p{N}#])/giu, '$1csharp')
+    .replace(/(^|[^\p{L}\p{N}])f#(?=$|[^\p{L}\p{N}#])/giu, '$1fsharp')
+    .replace(/(^|[^\p{L}\p{N}])\.net(?=$|[^\p{L}\p{N}])/giu, '$1dotnet')
 }
 
 export function tokenize(value, { unique = true } = {}) {
-  const text = normalize(value)
+  const text = normalizeTechSymbols(normalize(value))
   if (!text) return []
   const splitGlued = list => {
     const out = []
@@ -81,38 +94,62 @@ function stemLatin(word) {
   return stem.length >= 3 ? stem : word
 }
 
+function adjacentWordMatch(normalizedText, term) {
+  if (!normalizedText || term.length < 5 || !/^[a-z0-9]+$/u.test(term)) return false
+  const words = normalizedText.split(/[\s\-_./,:;!?()[\]"']+/).filter(Boolean)
+  for (let i = 0; i < words.length - 1; i++) {
+    if (words[i].length + words[i + 1].length === term.length && words[i] + words[i + 1] === term) {
+      return true
+    }
+  }
+  return false
+}
+
 function termMatches(normalizedText, term) {
   if (!normalizedText || !term) return false
-  if (normalizedText.includes(term)) return true
+  const symText = normalizeTechSymbols(normalizedText)
+  if (symText.includes(term)) return true
   const stem = stemLatin(term)
-  if (stem !== term && normalizedText.includes(stem)) return true
+  if (stem !== term && symText.includes(stem)) return true
+  if (adjacentWordMatch(symText, term)) return true
   if (/^[a-z]{7,}$/u.test(term)) {
     const prefix = term.slice(0, Math.max(6, Math.ceil(term.length * 0.68)))
-    if (normalizedText.includes(prefix)) return true
+    if (symText.includes(prefix)) return true
   }
   return false
 }
 
 function termCoverage(normalizedText, terms) {
   if (!normalizedText || !terms.length) return 0
-  let hits = 0
+  const symText = normalizeTechSymbols(normalizedText)
+  const hit = new Set()
   for (const term of terms) {
-    if (termMatches(normalizedText, term)) hits++
+    if (termMatches(symText, term)) hit.add(term)
   }
-  return hits / terms.length
+  if (terms.length >= 2) {
+    for (let i = 0; i < terms.length - 1; i++) {
+      const a = terms[i], b = terms[i + 1]
+      if ((!hit.has(a) || !hit.has(b)) && a.length >= 2 && b.length >= 2 && symText.includes(a + b)) {
+        hit.add(a); hit.add(b)
+      }
+    }
+  }
+  return hit.size / terms.length
 }
 
 function countOccurrences(haystack, needle) {
   if (!haystack || !needle) return 0
-  const target = haystack.includes(needle) ? needle : stemLatin(needle)
+  const symHay = normalizeTechSymbols(haystack)
+  const target = symHay.includes(needle) ? needle : stemLatin(needle)
   if (!target) return 0
   let count = 0
   let pos = 0
-  while ((pos = haystack.indexOf(target, pos)) !== -1) {
+  while ((pos = symHay.indexOf(target, pos)) !== -1) {
     count++
     pos += target.length
     if (count >= 12) break
   }
+  if (count === 0 && adjacentWordMatch(symHay, needle)) return 1
   return count
 }
 
@@ -811,7 +848,17 @@ export function rank(task, { includeFeatures = false, targetTypes = null } = {})
     })
     .sort((a, b) => b.primaryTier - a.primaryTier ||
       b.score - a.score || a.depth - b.depth || a.url.localeCompare(b.url))
-  return markNearDuplicates(ranked).sort((a, b) => b.primaryTier - a.primaryTier ||
+  const sorted = markNearDuplicates(ranked).sort((a, b) => b.primaryTier - a.primaryTier ||
     (a.primaryTier>=4 && a.v3 && b.v3 ? b.v3.rank-a.v3.rank : 0) ||
     b.score - a.score || a.depth - b.depth || a.url.localeCompare(b.url))
+  const seenCanon = new Set()
+  return sorted.filter(p => {
+    try {
+      const u = new URL(p.url)
+      const key = `${u.origin}${u.pathname.length > 1 ? u.pathname.replace(/\/+$/, '') : u.pathname}${u.search}`
+      if (seenCanon.has(key)) return false
+      seenCanon.add(key)
+    } catch {}
+    return true
+  })
 }

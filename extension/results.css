@@ -328,6 +328,25 @@ select {
   padding-right: 2px;
 }
 .facet-bar[hidden] { display: none; }
+/* Sleek underline tabs for file-type switcher (distinct from rounded group pills — never looks like duplicate chips) */
+.facet-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px 4px;
+  margin-right: 6px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: .73rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.facet-tab:hover { color: var(--ink); border-bottom-color: var(--line-strong); background: transparent; }
+.facet-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; background: transparent; }
 .facet-pill {
   display: inline-flex;
   align-items: center;

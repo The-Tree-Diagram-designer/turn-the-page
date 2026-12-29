@@ -9,7 +9,7 @@ export function mountScan(drawer,auth) {
   const files=r=>r.includeAttachments?' · '+t('scanFileCount',{n:r.filesIndexed,f:r.filesSkipped}):''
   const reuse=el('scanReuse')
   const stats=el('scanStats'), list=el('scanList'), hits=el('scanHits'), typeBar=el('scanTypes'), groupBar=el('scanGroups')
-  let port, scanId, poll, debounce, generation=0, revision=0, source, lastResult=null, selectedType='all', selectedGroup='all', selectedGroupLabel='', groupsExpanded=false, seenGroupOrder=[]
+  let port, scanId, poll, debounce, generation=0, revision=0, source, lastResult=null, selectedType='all', selectedGroups=new Set(), selectedGroupLabels=new Map(), groupsExpanded=false, seenGroupOrder=[]
   const MAX_COLLAPSED=3
   async function call(action,params={}) {
     const r=await chrome.runtime.sendMessage({target:'background',action,params})
@@ -18,10 +18,10 @@ export function mountScan(drawer,auth) {
   }
   const kindBucket=page=>!page.kind?'webpage':page.kind==='pdf'?'pdf':'office'
   const bucketLabel=b=>b==='webpage'?t('typeWebpage'):b==='pdf'?t('typePdf'):t('typeOffice')
-  function makePill(kind, key, label, count, active, titleText) {
+  function makePill(kind, key, label, count, active, titleText, cls='facet-pill') {
     const btn=document.createElement('button')
     btn.type='button'
-    btn.className='facet-pill'+(active?' active':'')
+    btn.className=cls+(active?' active':'')
     btn.dataset[kind]=key
     btn.setAttribute('aria-pressed', String(active))
     if (titleText) btn.title=titleText
@@ -36,10 +36,16 @@ export function mountScan(drawer,auth) {
       if (kind==='type') {
         if (selectedType===key) return
         selectedType=key
+      } else if (key==='all') {
+        if (selectedGroups.size===0) return
+        selectedGroups.clear()
+        selectedGroupLabels.clear()
+      } else if (selectedGroups.has(key)) {
+        selectedGroups.delete(key)
+        selectedGroupLabels.delete(key)
       } else {
-        if (selectedGroup===key) return
-        selectedGroup=key
-        selectedGroupLabel=key==='all' ? '' : label
+        selectedGroups.add(key)
+        if (label) selectedGroupLabels.set(key, label)
       }
       renderHits()
     }
@@ -88,9 +94,9 @@ export function mountScan(drawer,auth) {
       typeBar.replaceChildren()
       typeBar.hidden=!hasTypes
       if (hasTypes) {
-        typeBar.append(makePill('type', 'all', t('tabAll'), r.total, selectedType==='all'))
+        typeBar.append(makePill('type', 'all', t('tabAll'), r.total, selectedType==='all', '', 'facet-tab'))
         for (const k of typeKeys) {
-          typeBar.append(makePill('type', k, bucketLabel(k), typeCounts.get(k)||0, selectedType===k))
+          typeBar.append(makePill('type', k, bucketLabel(k), typeCounts.get(k)||0, selectedType===k, '', 'facet-tab'))
         }
       }
     }
@@ -101,40 +107,44 @@ export function mountScan(drawer,auth) {
     for (const g of rawGroups) {
       if (!seen.has(g.key)) { seenGroupOrder.push(g.key); seen.add(g.key) }
     }
-    if (selectedGroup!=='all') {
-      if (!seen.has(selectedGroup)) seenGroupOrder.push(selectedGroup)
-      const matched=byKey.get(selectedGroup)
-      if (matched) selectedGroupLabel=matched.label
+    for (const selKey of selectedGroups) {
+      if (!seen.has(selKey)) { seenGroupOrder.push(selKey); seen.add(selKey) }
+      const matched=byKey.get(selKey)
+      if (matched) selectedGroupLabels.set(selKey, matched.label)
     }
     const groups=seenGroupOrder
-      .filter(k=>byKey.has(k) || k===selectedGroup)
-      .map(k=>byKey.get(k) || {key:k, label:(k===selectedGroup ? selectedGroupLabel : '') || k, count:0, filesCount:0})
-    const hasGroups=groups.length>=2 || selectedGroup!=='all'
+      .filter(k=>byKey.has(k) || selectedGroups.has(k))
+      .map(k=>byKey.get(k) || {key:k, label:selectedGroupLabels.get(k) || k, count:0, filesCount:0})
+    const hasGroups=groups.length>=2 || selectedGroups.size>0
     const groupCounts=new Map()
     for (const page of afterType) {
       const key=page.groupKey || '/'
       groupCounts.set(key, (groupCounts.get(key)||0)+1)
     }
-    const visible=selectedGroup==='all'
+    const visible=selectedGroups.size===0
       ? afterType
-      : afterType.filter(p=>(p.groupKey||'/')===selectedGroup)
+      : afterType.filter(p=>selectedGroups.has(p.groupKey||'/'))
     hits.textContent=t(r.includeAttachments?'scanSources':'scanHits',{n:visible.length})+
-      (hasGroups && selectedGroup==='all' ? ' · '+t('scanGroupCount',{g:groups.length}) : '')
+      (hasGroups && selectedGroups.size===0 ? ' · '+t('scanGroupCount',{g:groups.length}) : '')
     if (groupBar) {
       groupBar.replaceChildren()
-      const nonEmpty=hasGroups ? groups.filter(g=>(groupCounts.get(g.key)||0)>0 || selectedGroup===g.key) : []
-      groupBar.hidden=nonEmpty.length<2 && selectedGroup==='all'
+      const nonEmpty=hasGroups ? groups.filter(g=>(groupCounts.get(g.key)||0)>0 || selectedGroups.has(g.key)) : []
+      groupBar.hidden=nonEmpty.length<2 && selectedGroups.size===0
       groupBar.classList.toggle('is-expanded', groupsExpanded)
       if (!groupBar.hidden) {
-        groupBar.append(makePill('group', 'all', t('tabAll'), afterType.length, selectedGroup==='all'))
+        groupBar.append(makePill('group', 'all', t('tabAll'), afterType.length, selectedGroups.size===0))
         const shouldCollapse=!groupsExpanded && nonEmpty.length>MAX_COLLAPSED+1
         const shown=shouldCollapse ? nonEmpty.slice(0, MAX_COLLAPSED) : nonEmpty
-        if (shouldCollapse && selectedGroup!=='all' && !shown.some(g=>g.key===selectedGroup)) {
-          const sel=nonEmpty.find(g=>g.key===selectedGroup)
-          if (sel) shown.push(sel)
+        if (shouldCollapse && selectedGroups.size>0) {
+          for (const selKey of selectedGroups) {
+            if (!shown.some(g=>g.key===selKey)) {
+              const sel=nonEmpty.find(g=>g.key===selKey)
+              if (sel) shown.push(sel)
+            }
+          }
         }
         for (const g of shown) {
-          groupBar.append(makePill('group', g.key, g.label, groupCounts.get(g.key)||0, selectedGroup===g.key, g.key))
+          groupBar.append(makePill('group', g.key, g.label, groupCounts.get(g.key)||0, selectedGroups.has(g.key), g.key))
         }
         const hiddenCount=nonEmpty.length-shown.length
         if (hiddenCount>0 || (groupsExpanded && nonEmpty.length>MAX_COLLAPSED+1)) {
@@ -147,7 +157,7 @@ export function mountScan(drawer,auth) {
         }
       }
     }
-    const showTag=hasGroups && selectedGroup==='all'
+    const showTag=hasGroups && selectedGroups.size!==1
     for (const page of visible) list.append(renderHitItem(page, showTag))
   }
   function filter(preserveSelection=false) {
@@ -156,8 +166,8 @@ export function mountScan(drawer,auth) {
     if (!preserveSelection) {
       lastResult=null
       selectedType='all'
-      selectedGroup='all'
-      selectedGroupLabel=''
+      selectedGroups=new Set()
+      selectedGroupLabels=new Map()
       groupsExpanded=false
       seenGroupOrder=[]
       list.replaceChildren()

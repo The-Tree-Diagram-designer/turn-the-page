@@ -187,6 +187,11 @@ export function controller({ranker,policy,tokenizer,query,requests,ms,window=384
         parent.links.push([page.url,p.titles?.[0]||page.source?.text||'',0])
       }
       const rawLinks=p.occurrences??Array.from(p.links,([u,e])=>[u,p.linkDescs?.get(u)||e?.text||'',Number(!!p.mainLinks?.has(u))])
+      const rawLabels=new Map()
+      for(const [u,label] of rawLinks){
+        const clean=String(label??'').trim()
+        if(clean&&clean.length>(rawLabels.get(u)?.length??0))rawLabels.set(u,clean)
+      }
       const links=rawLinks.map(([u,label,main])=>{
         const desc=p.linkDescs?.get(u)||''
         return [u,desc&&desc.length>(label?.length??0)?desc:(label||desc),main]
@@ -199,10 +204,16 @@ export function controller({ranker,policy,tokenizer,query,requests,ms,window=384
       const hasOwnHeading=(p.headings?.length??0)>0||(titles.filter(t=>String(t??'').trim()).length>=2)
       const isSpaShell=Boolean(p.isJsShell)||(!hasOwnHeading&&bodyLen<120&&!(p.mainLinks?.size))
       if(pages.length&&isSpaShell){
-        // Prefer the link's own clean anchor label from prev.links over page.source.text (which can include sibling links in the same container).
-        for(const prev of pages)for(const [u,label] of prev.links){
-          const clean=String(label??'').trim()
-          if(u===page.url&&clean.length>bestAnchor.length)bestAnchor=clean
+        // Prefer full untruncated anchor label from occurrences (prev.rawLabels) over compactDesc/page.source.text.
+        for(const prev of pages){
+          const clean=String(prev.rawLabels?.get(page.url)??'').trim()
+          if(clean.length>bestAnchor.length)bestAnchor=clean
+        }
+        if(!bestAnchor){
+          for(const prev of pages)for(const [u,label] of prev.links){
+            const clean=String(label??'').trim()
+            if(u===page.url&&clean.length>bestAnchor.length)bestAnchor=clean
+          }
         }
         if(!bestAnchor)bestAnchor=String(page.source?.text??'').trim()
         if(bestAnchor){
@@ -229,7 +240,7 @@ export function controller({ranker,policy,tokenizer,query,requests,ms,window=384
           page.extractedTitle=page.pageTitle
         }
       }
-      pages.push({url:page.url,titles,headings:p.headings,paragraphs,blocks,links})
+      pages.push({url:page.url,titles,headings:p.headings,paragraphs,blocks,links,rawLabels})
       const nowSeen=performance.now()
       if(!firstSeenMs.has(page.url))firstSeenMs.set(page.url,nowSeen)
       for(const [u] of links)if(!firstSeenMs.has(u))firstSeenMs.set(u,nowSeen)
@@ -569,6 +580,7 @@ async function loadBundleInner(onProgress=null){
   await ensureV3Models(base,bundle,onProgress)
   ort.env.wasm.numThreads=1
   ort.env.wasm.wasmPaths=new URL('./vendor/',import.meta.url).href
+  ort.env.logLevel='error'
   const tokenizer=new PreTrainedTokenizer(await readV3Json(base,'tokenizer.json'),await readV3Json(base,'tokenizer_config.json'))
   tokenizer.modeBase=r.vocab[0]-2
   const experts=await loadExpertConfig(ort,base,bundle,provider)

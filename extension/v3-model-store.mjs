@@ -170,23 +170,32 @@ export async function ensureV3Models(base, bundle, onProgress = null) {
   if (inflightEnsure) return inflightEnsure
   inflightEnsure = (async () => {
     const files = requiredV3Files(bundle)
-    const manifest = await readRemoteManifest(base)
+    let manifest = null
+    let manifestLoaded = false
+    const getManifest = async () => {
+      if (!manifestLoaded) {
+        manifest = await readRemoteManifest(base)
+        manifestLoaded = true
+      }
+      return manifest
+    }
     const cache = await openModelCache()
     const missing = []
     for (const f of files) {
-      const sha = f.sha || manifest?.files?.[f.name]?.sha256 || null
       if (await hasLocalFile(base, f.name)) continue
+      const m = await getManifest()
+      const sha = f.sha || m?.files?.[f.name]?.sha256 || null
       if (cache) {
         const hit = await cache.match(cacheKey(f.name, sha))
         if (hit?.ok) continue
       }
-      missing.push({ name: f.name, sha, size: manifest?.files?.[f.name]?.size ?? 0 })
+      missing.push({ name: f.name, sha, size: m?.files?.[f.name]?.size ?? 0 })
     }
     if (!missing.length) {
       onProgress?.({ stage: 'ready', pct: 100, loadedBytes: 0, totalBytes: 0, file: '' })
       return { downloaded: 0, totalBytes: 0 }
     }
-    const mirrors = await getMirrorUrls(base, manifest)
+    const mirrors = await getMirrorUrls(base, await getManifest())
     if (!mirrors.length || !cache) {
       throw Error('MODEL_DOWNLOAD_UNAVAILABLE: 未配置可用的模型下载源或浏览器缓存不可用')
     }
@@ -243,15 +252,20 @@ export async function getV3ModelStatus(base) {
   if (!bundleBuf) return { mode: 'none', cachedBytes: 0, missingFiles: 0 }
   const bundle = JSON.parse(new TextDecoder().decode(bundleBuf))
   const files = requiredV3Files(bundle)
-  const manifest = await readRemoteManifest(base)
+  let manifest = null
+  let manifestLoaded = false
   const cache = await openModelCache()
   let localCount = 0, cachedCount = 0, cachedBytes = 0, missingCount = 0
   for (const f of files) {
-    const sha = f.sha || manifest?.files?.[f.name]?.sha256 || null
     if (await hasLocalFile(base, f.name)) {
       localCount++
       continue
     }
+    if (!manifestLoaded) {
+      manifest = await readRemoteManifest(base)
+      manifestLoaded = true
+    }
+    const sha = f.sha || manifest?.files?.[f.name]?.sha256 || null
     const hit = cache ? await cache.match(cacheKey(f.name, sha)) : null
     if (hit?.ok) {
       cachedCount++

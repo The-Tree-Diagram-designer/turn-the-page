@@ -21,15 +21,16 @@ const AUTH_LINK_QUERY_RE = /\b(?:login|log\s*in|signin|sign\s*in|logout|sign\s*o
 const TRAP_PATH_RE = /\/(?:\.within\.website|honeypot|tarpit|cdn-cgi)(?:\/|$)/i
 const PRINT_DUMP_PATH_RE = /\/(?:_print|singlehtml)(?:\/|$)|\/print\.html$/i
 const PRINT_QUERY_RE = /\bprint\b|打印/iu
-const LOCALE_SUBDOMAIN_RE = /^(zh-[a-z-]+|zh|cn|tw|ja|jp|ko|kr|es|fr|de|pt|ru|it|ar|nl|pl|tr|vi|uk|id|fa|he|hi|th|sv|cs|ro|hu|el|da|fi|no|pt-br)\./i
+const LOCALE_SUBDOMAIN_RE = /^(zh-[a-z-]+|zh|cn|tw|ja|jp|ko|kr|es|fr|de|pt|ru|it|ar|nl|pl|tr|vi|uk|id|fa|he|hi|th|sv|cs|ro|hu|el|da|fi|no|pt-br|bn|ca|eu|gl|hy|ka|km|lo|ml|mr|ms|my|ne|pa|si|sk|sl|sq|sr|ta|te|tl|ur)\./i
 const LOCALE_PATH_SEG_SET = new Set(['zh','zh-cn','zh-tw','zh-hans','zh-hant','cn','tw','ja','jp','ko','kr','es','es-es','fr','fr-fr','de','de-de','pt','pt-br','pt-pt','ru','it-it','ar','nl','pl','tr','vi','uk','id-id','fa','he','hi','th','sv','cs','ro','hu','el','da','fi','no'])
-const LEGACY_NODE_VER_RE = /\/latest-v\d+(?:\.x)?(?:\/|$)/i
+const LEGACY_NODE_VER_RE = /\/latest-v\d+(?:\.\d+)*(?:\.x)?(?:\/|$)/i
 const TRAILING_SEMVER_RE = /\/\d+\.\d+\.\d+(?:\/)?$/
 const VERSION_SUBDOMAIN_RE = /^(?:v\d+(?:\.\d+)?|main|next|canary|nightly|beta)\./i
 const CURRENT_DOC_RE = /\/(?:current|latest|stable)(?:\/|$)/i
 const NUMERIC_DOC_VER_RE = /\/docs\/(?:\d+(?:\.\d+)?|devel|nightly|next|beta)(?:\/|$)/i
+const NON_STABLE_PATH_RE = /\/(?:nightly|canary|beta|devel|alpha)(?:\/|$)/i
 const SEMVER_SEG_RE = /\/v\d+\.\d+\.\d+(?:\/|$)/i
-const QUERY_VERSION_RE = /\b(?:v?\d+\.\d+|node\s*\d+|version\s*\d+|beta|nightly|canary|devel)\b/i
+const QUERY_VERSION_RE = /\b(?:v?\d+\.\d+|node\s*\d+|version\s*\d+|beta|nightly|canary|devel|alpha)\b/i
 
 function queryMatchesLocale(code, query) {
   if (!query) return false
@@ -86,6 +87,7 @@ export function isLegacyDocVersion(candUrl, seedUrl, query = '') {
     if (CURRENT_DOC_RE.test(sp) && NUMERIC_DOC_VER_RE.test(cp) && !NUMERIC_DOC_VER_RE.test(sp)) return true
     if (SEMVER_SEG_RE.test(cp) && !SEMVER_SEG_RE.test(sp)) return true
     if (LEGACY_NODE_VER_RE.test(cp) && !LEGACY_NODE_VER_RE.test(sp)) return true
+    if (NON_STABLE_PATH_RE.test(cp) && !NON_STABLE_PATH_RE.test(sp)) return true
     if (TRAILING_SEMVER_RE.test(cp) && !TRAILING_SEMVER_RE.test(sp)) return true
     return false
   } catch {
@@ -93,29 +95,123 @@ export function isLegacyDocVersion(candUrl, seedUrl, query = '') {
   }
 }
 
+const CONTENT_SUBDOMAIN_SET = new Set(['wiki', 'docs', 'doc', 'guide', 'book', 'learn', 'help', 'kb', 'support'])
+const SIBLING_APP_SUBDOMAIN_SET = new Set(['packages', 'bugs', 'bugzilla', 'forums', 'forum', 'lists', 'git', 'gitlab', 'status', 'shop', 'store', 'careers', 'jobs', 'community', 'discuss', 'mail', 'issues', 'blog'])
+const WIKI_META_NS_RE = /\/(?:wiki|title)\/(?:talk|user|user_talk|wikipedia|wikipedia_talk|special|template|template_talk|module|mediawiki|draft|help_talk|category_talk|file_talk|特別|特殊|利用者|ノート|テンプレート|讨论|討論|用户|用戶|模板|spezial|spécial|especial|служебная|특수|토론|사용자):/iu
+
 export function isVendorMarketingHost(candHost, seedHost, query = '') {
   if (!candHost || !seedHost) return false
   const ch = candHost.toLowerCase(), sh = seedHost.toLowerCase()
   if (ch === sh || !isSameSiteHost(ch, sh)) return false
-  const sParts = sh.split('.').filter(Boolean)
-  if (sParts.length < 3 || sParts[0] === 'www') return false
+  const chClean = ch.replace(/^www\d*\./, '')
+  const shClean = sh.replace(/^www\d*\./, '')
+  if (chClean === shClean) return false
+  const sParts = shClean.split('.').filter(Boolean)
+  const cParts = chClean.split('.').filter(Boolean)
+  const isAcademic = /\.(?:edu|ac\.[a-z]{2}|edu\.[a-z]{2})$/i.test(shClean)
+  const minSubParts = /\.(?:co|com|org|net|gov|edu|ac)\.[a-z]{2}$/i.test(shClean) ? 4 : 3
+  // 1. Academic department/course subdomain (e.g. missing.csail.mit.edu, cs.cmu.edu) must not drift to sibling campus subdomains or university apex.
+  if (isAcademic && sParts.length >= minSubParts) {
+    if (!chClean.endsWith('.' + shClean)) return true
+  }
+  // 2. Dedicated content subdomain (e.g. wiki.gentoo.org, docs.foo.com) must not drift to unrelated sibling app subdomains (packages.*, bugs.*, forums.*, blog.*).
+  if (sParts.length >= minSubParts && cParts.length >= minSubParts && CONTENT_SUBDOMAIN_SET.has(sParts[0]) && SIBLING_APP_SUBDOMAIN_SET.has(cParts[0])) {
+    if (!query || !query.toLowerCase().includes(cParts[0])) return true
+  }
+  // 2b. Docs path on apex (e.g. nginx.org/en/docs/) must not drift onto blog.* subdomain unless query asks for blog.
+  if (cParts.length >= minSubParts && cParts[0] === 'blog' && sParts[0] !== 'blog') {
+    if (!query || !/\bblog\b|博客/i.test(query)) return true
+  }
+  // 3. Subdomain -> parent marketing apex drift (e.g. docs.foo.com -> foo.com or www.foo.com).
+  if (sParts.length < minSubParts) return false
   const apex = sParts.slice(1).join('.')
-  if (ch !== apex && ch !== 'www.' + apex) return false
+  if (chClean !== apex) return false
   const brand = sParts[1]
   if (brand && query && query.toLowerCase().includes(brand)) return false
   return true
 }
 
+export function isWikiMetaNamespace(candUrl, seedUrl, query = '') {
+  if (!candUrl) return false
+  try {
+    const cp = decodeURIComponent(new URL(candUrl).pathname)
+    if (!WIKI_META_NS_RE.test(cp)) return false
+    if (seedUrl && WIKI_META_NS_RE.test(decodeURIComponent(new URL(seedUrl).pathname))) return false
+    if (/\b(?:wikipedia|talk|special|template|mediawiki)\b/i.test(query)) return false
+    return true
+  } catch {
+    return false
+  }
+}
+
+const WIKI_JUNK_ACTIONS = new Set(['edit', 'history', 'raw', 'info', 'watch', 'unwatch', 'delete', 'purge', 'submit', 'protect', 'credits', 'revert'])
+const CALENDAR_MONTH_RE = /(?:^|\/)(?:cal(?:endar)?|events?|archive|schedule|diary)\/(?:19|20)\d{2}\/(?:0?[1-9]|1[0-2])(?:\/|$)|(?:^|\/)(?:19|20)\d{2}\/(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?:\/|$)/i
+const QUERY_DATE_OR_CAL_RE = /\b(?:19|20)\d{2}\b|\b(?:calendar|schedule|january|february|march|april|may|june|july|august|september|october|november|december)\b|(?:日历|日程|月历)/i
+const SORT_PARAM_KEYS = ['sort', 'order', 'orderby', 'sort_by', 'dir', 'direction']
+
 export function isUnwantedAuthLink(urlStr, query = '') {
   if (!urlStr) return false
   try {
-    const path = new URL(urlStr).pathname
+    const u = new URL(urlStr)
+    const path = u.pathname
     if (TRAP_PATH_RE.test(path)) return true
     if (!PRINT_QUERY_RE.test(query) && PRINT_DUMP_PATH_RE.test(path)) return true
+    const sp = u.searchParams
+    if (sp.get('redlink') === '1' || sp.has('oldid') || sp.has('diff')) return true
+    if (!PRINT_QUERY_RE.test(query) && /^(?:yes|1|true)$/i.test(sp.get('printable') || '')) return true
+    const act = (sp.get('action') || sp.get('veaction') || '').toLowerCase()
+    if (act && WIKI_JUNK_ACTIONS.has(act) && !/\b(?:edit|history|revision)\b|编辑|历史/i.test(query)) return true
     if (AUTH_LINK_QUERY_RE.test(query)) return false
     return AUTH_LINK_PATH_RE.test(path)
   } catch {
     return false
+  }
+}
+
+export function isInfiniteCrawlTrap(candUrl, parentUrl, seedUrl, query = '', task = null) {
+  if (!candUrl) return false
+  try {
+    const cu = new URL(candUrl)
+    const su = seedUrl ? new URL(seedUrl) : null
+    // 1. Calendar month-to-month / day-to-day chaining (e.g. /cal/2026/01 -> /cal/2026/02 -> ...)
+    if (!QUERY_DATE_OR_CAL_RE.test(query) && CALENDAR_MONTH_RE.test(cu.pathname)) {
+      if (parentUrl && CALENDAR_MONTH_RE.test(new URL(parentUrl).pathname)) return true
+    }
+    // 2. Deep pagination trap (page >= 4 when seed had no pagination and query doesn't cite that page)
+    const seedHasPage = Boolean(su && (su.searchParams.has('page') || su.searchParams.has('paged') || su.searchParams.has('p') || /\/page\/\d+(?:\/|$)/i.test(su.pathname)))
+    const pageParam = cu.searchParams.get('page') ?? cu.searchParams.get('paged') ?? cu.searchParams.get('p')
+    const pathPageMatch = cu.pathname.match(/\/page\/(\d+)(?:\/|$)/i)
+    const pageNum = Number(pageParam ?? pathPageMatch?.[1] ?? 0)
+    if (!seedHasPage && Number.isInteger(pageNum) && pageNum >= 4 && !String(query).includes(String(pageNum))) {
+      return true
+    }
+    // 3. Faceted sort/order permutation trap (e.g. ?sort=asc&page=2 / ?sort=desc&page=1)
+    const hasSort = SORT_PARAM_KEYS.some(k => cu.searchParams.has(k))
+    const seedHasSort = Boolean(su && SORT_PARAM_KEYS.some(k => su.searchParams.has(k)))
+    if (hasSort && !seedHasSort) {
+      if (pageNum >= 2) return true
+      if (task?.pages) {
+        const basePath = cu.origin + cu.pathname
+        for (const existingUrl of Object.keys(task.pages)) {
+          if (existingUrl === candUrl) continue
+          if (existingUrl.startsWith(basePath + '?') || existingUrl === basePath) return true
+        }
+      }
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+function trailingSlashTwin(urlStr) {
+  try {
+    const u = new URL(urlStr)
+    if (u.pathname === '/') return null
+    u.pathname = u.pathname.endsWith('/') ? u.pathname.slice(0, -1) : u.pathname + '/'
+    return u.href
+  } catch {
+    return null
   }
 }
 
@@ -154,8 +250,15 @@ export function createTask(id, query, url, targetTypes = ['all']) {
 
 function addPage(task, url, depth, source, parent, bias = 0, fromMain = false, linkMeta = null, linkDesc = '') {
   const meta = linkMeta || classifyLinkResource(url)
-  const page = task.pages[url] ??= {
-    url,
+  let canonicalUrl = url
+  if (!task.pages[canonicalUrl]) {
+    const twin = trailingSlashTwin(canonicalUrl)
+    if (twin && task.pages[twin] && task.pages[twin].state !== 'skipped') {
+      canonicalUrl = twin
+    }
+  }
+  const page = task.pages[canonicalUrl] ??= {
+    url: canonicalUrl,
     depth,
     parent,
     state: meta.skipFetch && depth > 0 ? 'done' : 'queued',
@@ -663,6 +766,16 @@ function recordPage(task, original, response, observePage, signal, deadline, pag
   if (page.state === 'done') return null
   page.state = 'done'
   const parsed = response.parsed ?? parsePage(response.html, page.url, task.label ?? task.query)
+  if (page.depth > 0) {
+    const qStr = task.label ?? task.query ?? ''
+    const skipSoft404 = parsed.isSoft404 && !/\b404\b|not\s+found|不存在/i.test(qStr)
+    const skipSoftLogin = parsed.isSoftLogin && !AUTH_LINK_QUERY_RE.test(qStr)
+    if (skipSoft404 || skipSoftLogin) {
+      page.state = 'skipped'
+      page.content = null
+      return null
+    }
+  }
   if (page.depth === 0) {
     if (parsed.siteSignals) {
       task.siteSignals = parsed.siteSignals
@@ -700,6 +813,7 @@ function recordPage(task, original, response, observePage, signal, deadline, pag
   const siteSearchFactor = task._siteSearchFactor ?? (suppressSiteSearch ? (effCw.siteSearchActionDampen ?? 0.15) : 1)
   const keptUrls = new Set()
   const filteredLinks = new Map()
+  const urlRewrite = new Map()
   for (const [url, evidence] of parsed.links) {
     const fromMain = parsed.mainLinks?.has(url) ?? false
     const linkMeta = parsed.linkTypes?.get(url) ?? null
@@ -709,45 +823,50 @@ function recordPage(task, original, response, observePage, signal, deadline, pag
       ? { score: Math.max(evidence?.score ?? 0, childBoost), text: evidence?.text ?? url, url: page.url }
       : evidence && { ...evidence, url: page.url }
     const bias = parsed.linkBias?.get(url) ?? 0
+    const qStr = task.label ?? task.query
     // Known document leaves have no fetch operation. Preserve their source
     // evidence without granting permission to navigate to another site.
     if (!linkMeta?.skipFetch && !(task.allowCrossSite ?? false) && task.url) {
       try {
         const h = new URL(url).hostname
         const sh = new URL(task.url).hostname
-        const q = task.label ?? task.query
         if (h && sh && !isSameSiteHost(h, sh)) continue
-        if (isVendorMarketingHost(h, sh, q)) continue
-        if (isForeignLocaleSubdomain(h, sh, q)) continue
-        if (isForeignLocalePath(url, task.url, q)) continue
-        if (isLegacyDocVersion(url, task.url, q)) continue
+        if (isVendorMarketingHost(h, sh, qStr)) continue
+        if (isForeignLocaleSubdomain(h, sh, qStr)) continue
+        if (isForeignLocalePath(url, task.url, qStr)) continue
+        if (isLegacyDocVersion(url, task.url, qStr)) continue
       } catch {}
     }
-    if (!linkMeta?.skipFetch && isUnwantedAuthLink(url, task.label ?? task.query)) continue
-    keptUrls.add(url)
-    filteredLinks.set(url, evidence)
+    if (!linkMeta?.skipFetch && isUnwantedAuthLink(url, qStr)) continue
+    if (!linkMeta?.skipFetch && isWikiMetaNamespace(url, task.url, qStr)) continue
+    if (!linkMeta?.skipFetch && isInfiniteCrawlTrap(url, page.url, task.url, qStr, task)) continue
     const target = addPage(task, url, page.depth + 1, boosted, page.url, bias, fromMain, linkMeta, linkDesc)
+    const canonUrl = target.url
+    if (canonUrl !== url) urlRewrite.set(url, canonUrl)
+    keptUrls.add(canonUrl)
+    if (!filteredLinks.has(canonUrl)) filteredLinks.set(canonUrl, evidence)
     if (target.url !== page.url) {
       target.observedParents ??= []
       if (target.observedParents.length < 8 && !target.observedParents.includes(page.url)) {
         target.observedParents.push(page.url)
       }
     }
-    if (!isUtilityPath(url)) {
+    if (!isUtilityPath(canonUrl)) {
       try {
-        if (isSameSiteHost(new URL(url).hostname, pageHost)) sameSiteLinks++
+        if (isSameSiteHost(new URL(canonUrl).hostname, pageHost)) sameSiteLinks++
       } catch {}
     }
     if ((target.state === 'queued' || target.skipFetch) && target.semanticLinkScore == null) {
-      if (linkDesc) newLinkDescs.push({ url, desc: linkDesc })
+      if (linkDesc) newLinkDescs.push({ url: canonUrl, desc: linkDesc })
     }
   }
   if (observePage) {
+    const mapUrl = u => urlRewrite.get(u) ?? u
     const filteredOccurrences = parsed.occurrences
-      ? parsed.occurrences.filter(([u]) => keptUrls.has(u))
+      ? parsed.occurrences.map(([u, lbl, m]) => [mapUrl(u), lbl, m]).filter(([u]) => keptUrls.has(u))
       : undefined
     const filteredBlocks = parsed.blocks
-      ? parsed.blocks.map(b => (b.targets?.length ? { ...b, targets: b.targets.filter(u => keptUrls.has(u)) } : b))
+      ? parsed.blocks.map(b => (b.targets?.length ? { ...b, targets: [...new Set(b.targets.map(mapUrl).filter(u => keptUrls.has(u)))] } : b))
       : undefined
     observePage(page, response.html, {
       ...parsed,

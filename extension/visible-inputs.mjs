@@ -4,9 +4,15 @@ const sum = xs => xs.reduce((a,b)=>a+b,0)
 const match = (a,b) => [...a].filter(x=>b.has(x)).length
 const coverage = (a,b) => match(a,b)/Math.max(1,a.size)
 const decoded = url => { try { return decodeURIComponent(url) } catch { return url } }
-const lower = text => text.toLowerCase().replaceAll('ß','ss').replaceAll('ς','σ')
+const foldLatin = text => String(text ?? '').normalize('NFKC').replace(/[\u00c0-\u024f\u1e00-\u1eff]/gu, ch => ch.normalize('NFD').replace(/[\u0300-\u036f]/gu, ''))
+const lower = text => foldLatin(text).toLowerCase().replaceAll('ß','ss').replaceAll('ς','σ')
+const normalizeTechSymbols = text => text
+  .replace(/(^|[^\p{L}\p{N}])c\+\+(?=$|[^\p{L}\p{N}+])/giu, '$1cpp')
+  .replace(/(^|[^\p{L}\p{N}])c#(?=$|[^\p{L}\p{N}#])/giu, '$1csharp')
+  .replace(/(^|[^\p{L}\p{N}])f#(?=$|[^\p{L}\p{N}#])/giu, '$1fsharp')
+  .replace(/(^|[^\p{L}\p{N}])\.net(?=$|[^\p{L}\p{N}])/giu, '$1dotnet')
 function tokens(text) {
-  const t=lower(text.normalize('NFKC'))
+  const t=normalizeTechSymbols(lower(text))
   const raw=t.match(/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]|(?:(?![\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af])[\p{L}\p{N}])+/gu)??[]
   const out=[]
   for(const w of raw){
@@ -325,10 +331,50 @@ export function prepare(state,opened,tokenizer,k=12,history=[0,0,0,0],limit=384)
   const src=opened?[]:sources(query,pages)
   const cards=[],ids=[],dual=new Map(),temporal=[]
   const local=state.contextState,rawModelQuery=local?.ctx.modelQuery??query
-  const modelQuery=rawModelQuery
+  let modelQuery=rawModelQuery
     .replace(/(\d)([a-zA-Z]{3,})/g,'$1 $2')
     .replace(/([a-z])([A-Z])/g,'$1 $2')
     .replace(/([A-Z]{2,})([a-z]{2,})/g,'$1 $2')
+  // Data-driven split & casing alignment for lowercase/hyphenated compound queries (e.g. "vexcode" -> "VEX Code" when "VEX Code" appears on site).
+  if(pages.length){
+    const qParts=modelQuery.trim().split(/\s+/u)
+    const needCheck=qParts.filter(w=>/^[a-z]{5,24}$/i.test(w)||/^[a-z]{2,12}-[a-z]{2,12}$/i.test(w))
+    if(needCheck.length){
+      const rawWords=text=>String(text??'').match(/[A-Za-z0-9]+/g)??[]
+      const siteSeqs=[]
+      for(const p of pages){
+        const seq=rawWords([...p.titles,...p.headings].join(' '))
+        if(seq.length>=2)siteSeqs.push(seq)
+        for(const [,lbl] of p.links){
+          if(lbl){const ls=rawWords(lbl);if(ls.length>=2)siteSeqs.push(ls)}
+        }
+      }
+      const splitMap=new Map()
+      for(const w of needCheck){
+        const lw=lower(w)
+        if(lw.includes('-')){
+          const [a,b]=lw.split('-')
+          outerH: for(const seq of siteSeqs){
+            for(let i=0;i<seq.length-1;i++){
+              if(lower(seq[i])===a&&lower(seq[i+1])===b){splitMap.set(w,seq[i]+' '+seq[i+1]);break outerH}
+            }
+          }
+          continue
+        }
+        outer: for(const seq of siteSeqs){
+          for(let i=0;i<seq.length-1;i++){
+            const a=lower(seq[i]),b=lower(seq[i+1])
+            if(a.length>=2&&b.length>=2&&a.length+b.length===lw.length&&a+b===lw){
+              splitMap.set(w,seq[i]+' '+seq[i+1]);break outer
+            }
+          }
+        }
+      }
+      if(splitMap.size){
+        modelQuery=qParts.map(w=>splitMap.get(w)??w).join(' ')
+      }
+    }
+  }
   urls.forEach((url,i)=>{
     const c=opened?{features:zeros(8),units:blocks(pages[i])}:card(state,url,src)
     cards.push(c.features)

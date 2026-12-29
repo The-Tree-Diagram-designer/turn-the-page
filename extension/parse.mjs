@@ -444,7 +444,7 @@ export function parsePage(html, address, query) {
     const isSocial = resolved ? socialSharePaths.test(resolved) : false
     const headingCtx = !inBoilerplate ? currentHeading : ''
     const rowHint = rowText && rowText !== label ? rowText.slice(0, 55) : ''
-    const compactDesc = isSocial ? '' : [headingCtx, label.slice(0, 48), rowHint, pathPart].filter(Boolean).join(' | ').slice(0, 130)
+    const compactDesc = isSocial ? '' : [headingCtx, label.slice(0, 96), rowHint, pathPart].filter(Boolean).join(' | ').slice(0, 160)
     let evidence = null
     if (scoreLinkContext) {
       let blockText = blockEl ? blockTextCache.get(blockEl) : label
@@ -604,6 +604,13 @@ export function parsePage(html, address, query) {
   ].filter(Boolean).join(' — ').slice(0, 480)
 
   const isJsShell = links.size < 5 && allParagraphs.length < 3 && externalScriptCount >= 1
+  const hasPasswordInput = Boolean(root.querySelector('input[type="password" i]'))
+  const titleHeadText = [...uniqueTitles, ...headings.slice(0, 2)].join(' ')
+  const isSoft404 = totalTextLen < 900 &&
+    /\b(?:404|page\s+not\s+found|not\s+found|doesn'?t\s+exist|cannot\s+be\s+found)\b|(?:找不到页面|页面不存在|网页不存在|404\s*错误)/i.test(titleHeadText) &&
+    !/(?:status\s+codes?|http\s+reference|documentation|guide|tutorial)/i.test(titleHeadText)
+  const isSoftLogin = hasPasswordInput && totalTextLen < 1500 &&
+    /\b(?:sign\s*in|log\s*in|sso|single\s+sign[- ]on|authenticate|authentication)\b|(?:登录|登陆|统一身份认证)/i.test(titleHeadText + ' ' + allParagraphs.slice(0, 3).join(' '))
 
   return {
     titles,
@@ -616,6 +623,8 @@ export function parsePage(html, address, query) {
     feedUrls,
     docsIndexUrls,
     isJsShell,
+    isSoft404,
+    isSoftLogin,
     noindex,
     links,
     linkBias,

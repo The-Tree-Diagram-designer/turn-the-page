@@ -16,6 +16,7 @@ export function callExtension(action, params = {}, timeoutMs = 70_000) {
     let settled = false
     let buf = ''
     const socket = createConnection(socketPath)
+    socket.setEncoding('utf8')
 
     const timer = setTimeout(() => {
       if (settled) return
@@ -29,7 +30,7 @@ export function callExtension(action, params = {}, timeoutMs = 70_000) {
     })
 
     socket.on('data', chunk => {
-      buf += chunk.toString('utf8')
+      buf += chunk
       const idx = buf.indexOf('\n')
       if (idx === -1) return
       const line = buf.slice(0, idx).trim()
