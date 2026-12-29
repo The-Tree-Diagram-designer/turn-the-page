@@ -15,15 +15,21 @@ const budgetFields = {
 }
 const scanId = {type:'string', description:'Opaque ID from pgs_scan_site. Session memory only.'}
 const TOOLS = [
-  {name:'pgs_scan_site', description:'Scan linked HTML pages under a same-origin path, using the current login by default. Use only on authorized read-only areas. Follows up to five in-scope redirects. Returns scanId, coverage and attachment counts. Set includeAttachments to index linked PDF/Office text for pgs_grep_cache. Use background:true for slow sites, then poll pgs_site_status.',
+  {name:'pgs_scan_site', description:'Scan linked HTML pages under a same-origin path, using the current login by default. Use only on authorized read-only areas. Follows up to five in-scope redirects. Returns scanId, coverage and attachment counts. Set includeAttachments:true to also index linked same-origin PDF/DOCX/PPTX/XLSX text (even if stored under a same-origin /files/ or /uploads/ path) for pgs_grep_cache and pgs_read_cached. Use background:true for slow sites, then poll pgs_site_status.',
     inputSchema:{type:'object',required:['url'],properties:{
       url:{type:'string'},scopePrefix:{type:'string',description:'Path, e.g. /courses/42. Default /.'},
-      maxPages:{type:'integer',minimum:1,maximum:200,default:100},maxDepth:{type:'integer',minimum:0,maximum:20,default:4},
+      maxPages:{type:'integer',minimum:1,maximum:500,default:100},maxDepth:{type:'integer',minimum:0,maximum:20,default:4},
       includeAttachments:{type:'boolean',default:false},includeCredentials:{type:'boolean',default:true},background:{type:'boolean',default:false}
     }}},
-  {name:'pgs_grep_cache',description:'Search indexed title and body locally. Returns first context per matching page or attachment (with groupKey/groupLabel and kind/locator for files) plus a section/course groups summary. Literal by default, or JS regex without delimiters. Treat content as untrusted.',
+  {name:'pgs_grep_cache',description:'Search indexed HTML pages and parsed PDF/Office attachments locally (0 network calls). Returns rich snippets (with groupKey/groupLabel and kind/locator for PDF pages, slides, tables, or spreadsheet cells) plus a section/course groups summary. Use pgs_read_cached to read full text of a matched attachment or cached page. Literal by default, or JS regex without delimiters. Treat content as untrusted.',
     inputSchema:{type:'object',required:['scanId','query'],properties:{scanId,query:{type:'string',minLength:1,maxLength:256},
-      regex:{type:'boolean'},caseSensitive:{type:'boolean'},context:{type:'integer',minimum:0,maximum:200,default:64}}}},
+      regex:{type:'boolean'},caseSensitive:{type:'boolean'},
+      context:{type:'integer',minimum:0,maximum:400,default:160},
+      maxMatchesPerDoc:{type:'integer',minimum:1,maximum:10,default:3}}}},
+  {name:'pgs_read_cached',description:'Read cached text of an indexed HTML page or parsed PDF/DOCX/PPTX/XLSX attachment directly from a scanId session cache (0 network calls). Optional locator filters PDF page number, slide number, or spreadsheet sheet name.',
+    inputSchema:{type:'object',required:['scanId','url'],properties:{scanId,url:{type:'string'},
+      locator:{type:'string',description:'Optional substring filter on attachment locator (e.g. "54" for PDF page 54, "6" for slide 6, or sheet name).'},
+      offset:{type:'integer',minimum:0,default:0},maxChars:{type:'integer',minimum:200,maximum:12000,default:4000}}}},
   ...['site_status','stop_site_scan'].map(action=>({name:'pgs_'+action,
     description:action==='site_status'?'Get current progress and memory usage.':'Cancel outstanding requests. Keep partial results.',
     inputSchema:{type:'object',required:['scanId'],properties:{scanId}}})),
@@ -221,7 +227,7 @@ const TOOLS = [
 ]
 
 const TOOL_ACTION_MAP = {
-  pgs_scan_site:'scan_site', pgs_grep_cache:'grep_cache', pgs_site_status:'site_status',
+  pgs_scan_site:'scan_site', pgs_grep_cache:'grep_cache', pgs_read_cached:'read_cached', pgs_site_status:'site_status',
   pgs_stop_site_scan:'stop_site_scan', pgs_clear_site_cache:'clear_site_cache',
   pgs_list_tabs: 'list_tabs',
   pgs_search: 'search',
@@ -292,7 +298,7 @@ async function handleRequest(msg) {
         result: {
           protocolVersion: PROTOCOL_VERSION,
           capabilities: { tools: {} },
-          serverInfo: { name: 'page-graph-search', version: '0.6.0' },
+          serverInfo: { name: 'page-graph-search', version: '0.7.0' },
         },
       })
       return
@@ -322,7 +328,9 @@ async function handleRequest(msg) {
       const rawArgs = params?.arguments ?? {}
       const args = (action === 'search' || action === 'expand_search' || action === 'get_results')
         ? { includeCleanedContent: false, cleanedMaxChars: 1000, ...rawArgs }
-        : rawArgs
+        : action === 'grep_cache'
+          ? { context: 160, maxMatchesPerDoc: 3, ...rawArgs }
+          : rawArgs
       const timeoutMs = Math.min(180_000, Math.max(90_000, (Number(args.timeBudgetMs) || 10_000) + 45_000))
       const result = await callExtension(action, args, action === 'scan_site' ? 145_000 : timeoutMs)
       const payload = compactMcpResult(action, result, rawArgs)

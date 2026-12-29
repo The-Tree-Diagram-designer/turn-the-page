@@ -379,7 +379,7 @@ async function executeCrawl(task, {
 }
 
 async function handleAction(action, params = {}) {
-  if (['scan_site','site_status','stop_site_scan','clear_site_cache','grep_cache'].includes(action)) {
+  if (['scan_site','site_status','stop_site_scan','clear_site_cache','grep_cache','read_cached'].includes(action)) {
     const {siteAction} = await import('./site-grep.mjs')
     return siteAction(action,params)
   }

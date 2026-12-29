@@ -66,7 +66,7 @@ async function download(job,ctx,signal) {
     }
     const r=external?await request():await ctx.redirects.request(url,request)
     if(r.redirect){
-      const local=ctx.scope.accept(r.location,url,true)
+      const local=ctx.scope.accept(r.location,url,true) || ctx.scope.acceptAttachment?.(r.location,url)
       if(local) url=local
       else {
         const target=storageTarget(r.location,url)

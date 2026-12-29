@@ -115,7 +115,7 @@ async function ensureOffscreen(siteOnly) {
 }
 
 async function sendToOffscreen(action, params) {
-  await ensureOffscreen(['site_ready','scan_site','site_status','stop_site_scan','clear_site_cache','grep_cache'].includes(action))
+  await ensureOffscreen(['site_ready','scan_site','site_status','stop_site_scan','clear_site_cache','grep_cache','read_cached'].includes(action))
   for (let attempt = 0; attempt < 12; attempt++) {
     try {
       return await chrome.runtime.sendMessage({ target: 'offscreen', action, params })
@@ -163,9 +163,9 @@ async function handleNativeCommand(msg) {
   const action = msg?.action
   const params = msg?.params ?? {}
 
-  if (['scan_site','site_status','stop_site_scan','clear_site_cache','grep_cache'].includes(action)) {
+  if (['scan_site','site_status','stop_site_scan','clear_site_cache','grep_cache','read_cached'].includes(action)) {
     if (action === 'scan_site' && !(await hasHostPermission(params.url))) return {ok:false,error:'Site access required'}
-    if (action === 'grep_cache') {
+    if (action === 'grep_cache' || action === 'read_cached') {
       const status = await sendToOffscreen('site_status', {scanId:params.scanId})
       if (!status?.ok) return status
       if (!(await hasHostPermission(status.url))) return {ok:false,error:'Site access required'}

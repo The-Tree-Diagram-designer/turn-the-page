@@ -57,11 +57,12 @@ export function scopeOf(url, prefix) {
   if (scope.origin !== seed.origin || scope.username || scope.password || scope.search || scope.hash)
     throw Error('Use a same-origin path')
   const path = scope.pathname.replace(/\/+$/, '')
-  function accept(raw, base = seed.href, allowDocument=false) {
+  function checkSafe(raw, base, allowDocument, requirePrefix) {
     const href = pageUrl(raw, base)
     if (!href || href.length > 2048) return
     const u = new URL(href)
-    if (u.origin !== seed.origin || (u.pathname !== path && !u.pathname.startsWith(path+'/'))) return
+    if (u.origin !== seed.origin) return
+    if (requirePrefix && u.pathname !== path && !u.pathname.startsWith(path+'/')) return
     if (/%(?:2f|5c|25|00)|;|\/\//i.test(u.pathname)) return
     let decoded
     try { decoded = decodeURIComponent(u.pathname + u.search) } catch { return }
@@ -72,8 +73,19 @@ export function scopeOf(url, prefix) {
         /\.(?:png|webp|jpe?g|gif|svg|js|css|mp[34]|woff2?)$/i.test(u.pathname)) return
     return href
   }
+  function accept(raw, base = seed.href, allowDocument=false) {
+    return checkSafe(raw, base, allowDocument, true)
+  }
+  // Same-origin direct attachment links (e.g. /files/a.pdf, /wp-content/uploads/b.docx) discovered on
+  // an in-scope HTML page may sit outside scopePrefix; attachments never contribute HTML out-links.
+  function acceptAttachment(raw, base = seed.href) {
+    const href = checkSafe(raw, base, true, false)
+    if (!href) return
+    const u = new URL(href)
+    if (documentKind(href) || /\/(?:files\/\d+|download)\/?$/i.test(u.pathname)) return href
+  }
   if (!accept(seed.href)) throw Error('Seed outside scope or unsafe')
-  return {url: seed.href, scopePrefix: path || '/', accept}
+  return {url: seed.href, scopePrefix: path || '/', accept, acceptAttachment}
 }
 
 function extract(html, url, discover, linkLabels) {
@@ -142,7 +154,14 @@ async function walk(c, scope, auth) {
       let cursor=0, resume=0
       function discover(raw,base,download) {
         const url = scope.accept(raw,base,true)
-        if (!url || seen.has(url)) return true
+        if (!url) {
+          if (s.includeAttachments) {
+            const attUrl = scope.acceptAttachment(raw,base)
+            if (attUrl && !seen.has(attUrl)) recordFile(attUrl,documentKind(attUrl),depth+1)
+          }
+          return true
+        }
+        if (seen.has(url)) return true
         const kind=documentKind(url)
         if (kind || (s.includeAttachments && (download || /\/download\/?$/i.test(new URL(url).pathname)))) {
           recordFile(url,kind,depth+1)
@@ -305,7 +324,7 @@ export async function siteAction(action,p={},panel=false) {
     if (p.includeAttachments!==undefined && typeof p.includeAttachments!=='boolean') throw Error('Expected boolean for includeAttachments')
     const scope=scopeOf(p.url,p.scopePrefix)
     const stats={scanId:crypto.randomUUID(),url:scope.url,scopePrefix:scope.scopePrefix,
-      maxPages:int(p.maxPages,100,1,200),maxDepth:int(p.maxDepth,4,0,20),
+      maxPages:int(p.maxPages,100,1,500),maxDepth:int(p.maxDepth,4,0,20),
       includeAttachments:p.includeAttachments===true,filesIndexed:0,filesSkipped:0,skipReasons:{},
       attachments:{pdf:0,docx:0,pptx:0,xlsx:0},
       status:'running',cacheLimitReached:false,discovered:1,redirects:0,redirectRejected:0,attempted:0,failed:0,blocked:0,truncated:0,requests:0,rateLimits:0,concurrency:12,bytes:0}
@@ -325,10 +344,33 @@ export async function siteAction(action,p={},panel=false) {
   if (action==='clear_site_cache') { caches.drop(p.scanId); return {ok:true,cacheBytes:caches.bytes} }
   if (action==='stop_site_scan') { c.abort.abort(); return c.done }
   if (action==='site_status') return info(c)
+  if (action==='read_cached') {
+    if (typeof p.url!=='string' || !p.url.trim()) throw Error('Expected cached url')
+    caches.touch(c)
+    const target=p.url.split('#')[0]
+    const pg=c.pages.find(x=>x.url===p.url || x.url===target)
+    if (!pg) throw Error('URL not found in scan cache')
+    const offset=int(p.offset,0,0,2000000)
+    const maxChars=int(p.maxChars,4000,200,12000)
+    const locFilter=typeof p.locator==='string' && p.locator.trim() ? p.locator.trim().toLowerCase() : ''
+    let full
+    if (Array.isArray(pg.segments)) {
+      const segs=locFilter
+        ? pg.segments.filter(seg=>String(seg.locator??'').toLowerCase().includes(locFilter))
+        : pg.segments
+      full=segs.map(seg=>`[${seg.locator}] ${seg.text}`).join('\n')
+    } else {
+      full=pg.text ?? ''
+    }
+    const text=full.slice(offset,offset+maxChars)
+    return {ok:true,scanId:c.stats.scanId,url:pg.url,title:pg.title,depth:pg.depth,
+      ...(pg.kind?{kind:pg.kind,segmentCount:pg.segments?.length??0}:{}),
+      totalChars:full.length,offset,truncated:offset+text.length<full.length,text}
+  }
   if (action!=='grep_cache' || typeof p.query!=='string' || !p.query.trim() || p.query.length>256)
     throw Error('Expected 1–256 characters')
   caches.touch(c)
-  const args=[c.pages,p.query,p.regex===true,p.caseSensitive===true,int(p.context,64,0,200)]
+  const args=[c.pages,p.query,p.regex===true,p.caseSensitive===true,int(p.context,120,0,400),int(p.maxMatchesPerDoc,1,1,10)]
   const summary=info(c)
   const matches=p.regex===true ? await regexSearch(c,args) : matchPages(...args)
   const groups=annotateGroups(matches,c.pages,c.stats.scopePrefix,c.linkLabels)
