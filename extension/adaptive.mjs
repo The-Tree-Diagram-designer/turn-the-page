@@ -64,7 +64,7 @@ export function tracker(){
       parent=parents.get(parent)
     }
   }
-  async function combine(state,opened,fine,urls,view,weights,sem,prior,delta,input,session){
+  async function combine(state,opened,fine,urls,view,weights,sem,prior,delta,input,session,temporalScaled=null){
     const groups=new Map(),q=terms(state.query)[0]
     for(const p of state.pages){
       for(const [url,anchor,main] of p.links){
@@ -95,9 +95,30 @@ export function tracker(){
       const ref=state.refs?.get(u)?.[0]
       if(ref)parents.set(u,state.pages[ref[0]].url)
     }})
-    const out=await session.run({scores:input(x,n,count),base:input(weights,count),signals:input(stats,count,8),
+    const feed={scores:input(x,n,count),base:input(weights,count),signals:input(stats,count,8),
       context:input(describe(state,opened,fine,n),17),active:input(active,17),enable:input(enable,17),
-      scale:input([1]),dynamic:input([1])})
+      scale:input([1]),dynamic:input([1])}
+    if(session.inputNames?.includes('aux_tpl')||session.inputNames?.includes('aux_open')){
+      const inTot=new Map(),inMain=new Map(),inNav=new Map(),inAnc=new Map()
+      for(const p of state.pages){
+        for(const [u,anchor,main] of p.links){
+          inTot.set(u,(inTot.get(u)||0)+1)
+          if(main)inMain.set(u,(inMain.get(u)||0)+1)
+          else inNav.set(u,(inNav.get(u)||0)+1)
+          let s=inAnc.get(u);if(!s){s=new Set();inAnc.set(u,s)}
+          s.add(words(anchor).trim().replace(/\s+/gu,' '))
+        }
+      }
+      const wantOpen=session.inputNames.includes('aux_open')
+      const aux=urls.map((u,i)=>{
+        const tot=inTot.get(u)||0,mc=inMain.get(u)||0,nc=inNav.get(u)||0,uq=inAnc.get(u)?.size||0
+        const ln=Math.log1p(nc)
+        const base3=[tot>0?mc/tot:0,ln/(1+ln),tot>1?Math.max(0,1-uq/tot):0]
+        return wantOpen?[...base3,temporalScaled?.[i]??0]:base3
+      })
+      feed[wantOpen?'aux_open':'aux_tpl']=input(aux,n,wantOpen?4:3)
+    }
+    const out=await session.run(feed)
     const res={values:Array.from(out.total.data,(v,i)=>Math.fround(v+Math.fround((delta?.[i]??0)*(out.trust.data[17]??1)))),weights:Array.from(out.weights.data),
       trust:Array.from(out.trust.data),opposition:stats[14][4],contributions:Array.from(out.parts.data)}
     if(out.future_value)res.futureValue=Array.from(out.future_value.data)

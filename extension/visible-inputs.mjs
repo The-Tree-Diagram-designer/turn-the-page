@@ -196,7 +196,8 @@ function windows(units,tokenizer,size,overlap){
 
 function pack(tokenizer,query,opened,url,units,limit) {
   const encode=t=>tokenizer.encode(t,{add_special_tokens:false})
-  const prefix=[2,opened?256001:256000,...encode(query).slice(0,opened?96:48),1]
+  const modeBase=tokenizer.modeBase??256000
+  const prefix=[2,opened?modeBase+1:modeBase,...encode(query).slice(0,opened?96:48),1]
   let room=(opened?limit:128)-prefix.length-1
   const selected=[],seen=new Set()
   const add=(w,cap)=>{

@@ -167,3 +167,27 @@ export function formatLabel(linkFormat) {
     default: return '网页'
   }
 }
+
+// Hints for the attachment queue. Validate file signatures before parsing.
+const documentMime = new Map([
+  ['application/pdf','pdf'],
+  ['application/vnd.openxmlformats-officedocument.wordprocessingml.document','docx'],
+  ['application/vnd.openxmlformats-officedocument.presentationml.presentation','pptx'],
+  ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','xlsx'],
+])
+
+function fileSuffix(name) {
+  try { name=decodeURIComponent(name) } catch {}
+  return /\.(pdf|docx|pptx|xlsx)$/i.exec(name.trim())?.[1].toLowerCase()
+}
+
+export function documentKind(url, contentType='', disposition='') {
+  const mime=contentType.split(';',1)[0].trim().toLowerCase()
+  if (documentMime.has(mime)) return documentMime.get(mime)
+  // A viewer or login page with a document-looking URL is still HTML.
+  if (mime==='text/html' || mime==='application/xhtml+xml') return
+  const extended=/(?:^|;)\s*filename\*\s*=\s*(?:[^']*'[^']*')?([^;]+)/i.exec(disposition)
+  const plain=/(?:^|;)\s*filename\s*=\s*(?:"([^"]*)"|([^;]*))/i.exec(disposition)
+  const filename=extended?.[1]?.trim().replace(/^"|"$/g,'') ?? plain?.[1] ?? plain?.[2]
+  return fileSuffix(filename || '') || fileSuffix(new URL(url).pathname)
+}

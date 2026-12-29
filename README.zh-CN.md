@@ -5,79 +5,87 @@
 <h1 align="center">Turn the Page</h1>
 
 <p align="center">
-  <strong>网页里的跨页 <code>Ctrl+F</code> —— 100% 浏览器本地 WebGPU AI 驱动（支持登录态内网，内置 AI Agent MCP 接口）</strong>
+  <strong>网页里的跨页 <code>Ctrl+F</code> + 站内批量扫页 + PDF/Office 附件搜正文 —— 48 MB 全内置，100% 本地 WebGPU AI 驱动（支持登录态内网与 AI Agent MCP）</strong>
 </p>
 
 <p align="center">
   <a href="README.md">English</a> ·
-  <a href="https://huggingface.co/The-Tree-Diagram-designer/turn-the-page">Hugging Face 模型权重 (425 MB)</a> ·
+  <a href="https://github.com/The-Tree-Diagram-designer/turn-the-page/releases">下载 48 MB 离线整包</a> ·
+  <a href="https://huggingface.co/The-Tree-Diagram-designer/turn-the-page">开源权重 (HF)</a> ·
   <a href="PRIVACY.md">隐私声明</a> ·
   <a href="LICENSE">Apache-2.0 协议</a>
 </p>
 
-> **实验版 (`v3.3-beta`)**：这是我的第一个公开发布作品！它把一套多跳图谱搜索模型直接塞进了 Chrome 侧边栏，**全部在本地显卡（WebGPU）推理，不上传任何网页内容或隐私**。遇到搜不到的网页欢迎直接提 Issue 反馈！
+> **实验版 (`v3.4-beta`)**：这是我的第一个公开产品！把蒸馏后的 4 层多语言神经排序模型、V3.4 非线性融合打分器、FP32 学习式调度器和本地 PDF/Office 解析器全部装进了 **一个 48.3 MB 的离线 Chrome 插件包**——**装上即用，无需首次下载模型、无需翻墙、无需 API Key、不上传任何网页隐私**。遇到搜不到的网页欢迎直接提 Issue 拍砖！
 
 ---
 
 ## 为什么做 Turn the Page？
 
 - **浏览器自带的 `Ctrl+F` 只能搜当前这一页**；
-- **Google 搜不到登录后才能看的网站**（Canvas 教务网、公司内网 Wiki / Redmine / Jira、课程面板、私有文档）；
-- **很多网站的站内搜索要么没有、要么极难用**；
-- **AI Agent 浏览网页时，靠“截屏→点链接→再截屏”又慢又费 Token**。
+- **Google 搜不到登录后才能看的网站**（Canvas 教务网、公司内网 Redmine / Wiki.js / Jira / Confluence、课程面板）；
+- **很多网站根本没搜索、站内搜索残废，或者关键信息藏在链接里的 PDF / Word / PPT / Excel 附件中**；
+- **AI Agent 查文档时，靠“截屏→点链接→再截屏”既慢又撑爆上下文**。
 
-**Turn the Page** 从你当前打开的网页出发，利用本地 AI 模型顺着链接自动翻页、实时在侧边栏刷出最匹配的深层页面，找到就点进去，完全不用离开当前窗口。
-
----
-
-## 核心特性
-
-- **100% 本地 WebGPU 推理**：不需 API Key、不经云端服务器、不上传浏览记录与页面正文。
-- **支持登录态门户**：复用你浏览器当前登录态（可在设置中一键关闭），直接跨页搜 Canvas、Redmine、Wiki.js 等需要登录的系统。
-- **持续深入 + 实时刷新**：默认打开即持续顺着链接深挖并实时刷新排名；中途改词秒切任务，关闭侧边栏瞬间停干净。
-- **轻量安装（~13.4 MB）+ 首次自动缓存模型**：插件本体轻巧，首次搜索自动从 [Hugging Face](https://huggingface.co/The-Tree-Diagram-designer/turn-the-page) 拉取经 SHA-256 校验的 425 MB 模型并缓存在浏览器本地，之后断网也能直接跑（设置里可随时一键清缓存）。
-- **照顾老电脑**：
-  - 设置内置可选**「低配加速模式」**（普通核显本自动轻提示，由用户自行决定是否开启），2020 年 AMD 核显轻薄本 15 秒实测命中率可从 60% 提升到 80%；
-  - 无 WebGPU 的超老电脑会自动跳过模型下载（0 字节流量浪费），切换为轻量规则模式秒出结果。
-- **内置 MCP 工具给 AI Agent 用**：提供 `pgs_search` / `pgs_expand_search` / `pgs_read_page` / `pgs_get_results`，让 Claude Code、Cursor、Antigravity 等 Agent 5 秒定位深层页面并提取正文。
+**Turn the Page** 从你当前打开的标签页出发，在 Chrome 侧边栏里直接把“智能跨页搜 + 批量扫站 + 附件正文检索”三合一，全部在你的本地浏览器完成。
 
 ---
 
-## 真机与 AI Agent MCP 实测数据（`v3.3-beta`）
+## 核心特性 (`v3.4-beta`)
+
+- **48.3 MB 完整内置，零联网下载**：模型权重直接打包在插件内部，安装后断网也能立刻开搜，彻底告别首次下载卡顿和镜像源问题。
+- **侧边栏三大模式一键切换**：
+  1. **智能搜索**：基于 4 层蒸馏 `mmBERT-small`（FP16）+ V3.4 非线性打分器 + FP32 调度器，顺着链接自动深挖并实时刷新排名；自动按课程/栏目生成可折叠气泡筛选条。
+  2. **批量扫描 (`Site-Grep`)**：在当前路径范围内并发扫描最多 200 页进纯内存会话缓存（上限 32 MiB，不落盘），支持毫秒级字面与正则秒搜。
+  3. **搜文件（PDF / Office 附件穿透）**：在独立 Worker 内本地解析网页链接指向的 **PDF、DOCX、PPTX、XLSX** 正文，精准返回页码 / 幻灯片编号 / 工作表单元格坐标。
+- **普通轻薄本也能丝滑跑**：
+  - Mac Apple Silicon WebGPU 仅 **`11.1 ms/批`**（比 22 层大版快 **13 倍**）；
+  - **2020 年 AMD Ryzen 5 4500U 核显轻薄本（无独显）**实测 **`72 ms/批`**（比 V3.3 快 **20.4 倍**），无需开启低配模式即可 5 秒直出结果；
+  - 彻底关掉显卡走纯 CPU WASM 也可在 2 跳浅站正常使用（比大版快 14.5 倍）。
+- **原生支持 10 国语言 & 登录态内网**：复用浏览器当前登录态（可在设置一键关闭），严格校验同源与路径跳转边界，防止跨站泄露凭证。
+- **内置 MCP 接口给 AI Agent 用**：支持多跳智能搜（`pgs_search` / `pgs_expand_search` / `pgs_read_page` / `pgs_get_results`）以及批扫与附件正文检索（`pgs_scan_site` / `pgs_grep_cache` / `pgs_site_status` / `pgs_stop_site_scan` / `pgs_clear_site_cache`）。
+
+---
+
+## 真机与 AI Agent 实测数据 (`v3.4-beta`)
+
+### 1. 浏览器侧边栏搜索（真实 Chromium 实测）
+
+| 版本与测试设备 | 整包 ZIP | 单批耗时 | 真实测试集 | Top-1 / Top-5 / Top-10 | 说明 |
+|---|---:|---:|---|---:|---|
+| **Turn the Page (`v3.4-beta` 旗舰版)** — Mac Apple Silicon | **48.3 MB** | **11.1 ms** (`b4×256`) | **内网企业系统**（Redmine + Wiki.js，96 题严格 5 秒） | 38.5% / **86.5%** / **90.6% (87/96)** | **0 超时、0 报错**，5 秒平均翻 92.4 页（Wiki.js 42/48、Redmine 45/48） |
+| **Turn the Page (`v3.4-beta` 旗舰版)** — 2020 AMD 4500U 核显本（无独显） | **48.3 MB** | **72 ms** (`b8×64`) | **10 个公网文档站**（默认普通模式，免低配开关） | **5秒 4/10（全第1）** · **15秒 8/10（全第1）** | 冷启动 **2.7～3.2 秒**；比 V3.3 快 **20.4×**（V3.3 5秒卡死 0/10） |
+| **Turn the Page (`v3.4-beta` 旗舰版)** — 纯 CPU WASM（关闭显卡） | **48.3 MB** | 305 ms (`b4×256`) | **Redmine 2 跳中文站**（48 题严格 5 秒） | **41.7%** / 68.8% / **70.8% (34/48)** | 没显卡也能在 2 跳浅站直接用 |
+| **Turn the Page Max (`v3.4-beta` 可选高配版)** — Mac Apple Silicon | 282.0 MB | 144 ms (`b4×256`) | **内网企业系统**（Redmine + Wiki.js，96 题严格 5 秒） | **52.1%** / 85.4% / 86.5% (83/96) | 22 层 `mmBERT-base`，适合高配独显/M 芯片且看重浅站第 1 名精度的用户 |
+
+> **为什么 48.3 MB 旗舰版 5 秒召回率反超了 282 MB 大模型（90.6% vs 86.5%）？**  
+> 在严格 5 秒内，13 倍推理提速让旗舰版多翻了一倍页面（`92` 页 vs `43` 页），把大模型 5 秒内根本够不到的 3 跳深页翻了出来；再配合 V3.4 非线性打分器过滤百页大图里的导航/汇总页噪声，直接把 Top-5 推高 +6 题、Top-10 推高 +3 题。
+
+### 2. AI Agent 接入对比：Turn the Page MCP vs 微软官方 `@playwright/mcp`（20 道公开多跳题）
 
 <p align="center">
   <img src="assets/mcp-benchmark.png" width="760" alt="Turn the Page MCP vs Microsoft Playwright MCP 对比图">
 </p>
 
-### 1. 浏览器侧边栏搜索（真实 Chromium WebGPU）
-
-| 测试场景 | 测试环境 | Top-10 命中率 | 说明 |
-|---|---|---:|---|
-| **内网企业系统**（Redmine + Wiki.js，96 题） | Mac Apple Silicon，严格 5 秒 | **86.5%（83/96）** | 0 超时、0 报错，平均 **1.73 秒**出首个正确结果 |
-| **公网日常文档站**（26 个真实网站，104 题） | Mac Apple Silicon，5 秒 | **79.8%（83/104）** | 0 外语漂移、0 登录页污染 |
-| **普通 Windows 核显本**（Ryzen 5 4500U，10 站） | 15 秒 + 低配加速模式 | **80.0%（8/10）** | 425 MB 半精度模型，0 报错 |
-
-### 2. AI Agent 接入对比：Turn the Page MCP vs 微软官方 `@playwright/mcp`（20 道公开多跳题）
-
 - **真实 Claude Code（DeepSeek API）**：平均累计上下文体积 **减少 54%**（`17.45 万 → 8.07 万` Token/题）、对话轮数 **减半**（`11.0 → 5.5` 轮）、工具调用 **减少 55%**、中位耗时 **快 28%**（`16.8s → 12.1s`）、API 成本 **省 29%～48%**（两组均为 20/20 通过）。
 - **100% 本地 `Qwen4-35B-A3B`（零云端 API，实测 8K 与 32K 双档位）**：
-  - **8K 上下文**：通过率 **95%（19/20）vs 85%（17/20）**，**0 次溢出崩溃**（Playwright 在 Cloudflare 和 TypeScript 文档页两次爆 8K 崩溃）；
-  - **32K 上下文**：通过率 **19/20 vs 20/20**，工具调用少 **26%**（`3.5 vs 4.7` 次）；但在 24GB 统一内存 Mac 上 27GB 本地模型与 Chrome WebGPU 争抢同一块 GPU，Playwright 平均耗时更短（`28.0s vs 41.8s`）。
-- 全部 20 题定义与逐题原始 JSON 结果公开在 [`benchmarks/`](benchmarks/)，欢迎复现。
+  - **8K 上下文**：通过率 **95%（19/20）vs 85%（17/20）**，**0 次溢出崩溃**（Playwright 两次爆 8K 崩溃）；
+  - **32K 上下文**：通过率 **19/20 vs 20/20**，工具调用少 **26%**（`3.5 vs 4.7` 次）；24 GB 统一内存 Mac 上因本地 LLM 与 WebGPU 争抢同一块 GPU，Playwright 平均耗时更短（`28.0s vs 41.8s`）。
+- 全部 20 题定义与原始 JSON 结果公开在 [`benchmarks/`](benchmarks/)。
 
 ---
 
 ## 安装方式
 
-1. 前往 [GitHub Releases](https://github.com/The-Tree-Diagram-designer/turn-the-page/releases) 下载 `turn-the-page-v3.3-beta-shell.zip` 并解压（或直接克隆本仓库使用 `extension/` 目录）；
-2. 在 Chrome 地址栏打开 `chrome://extensions`，开启右上角 **开发者模式**；
+1. 前往 [GitHub Releases](https://github.com/The-Tree-Diagram-designer/turn-the-page/releases) 下载 **`turn-the-page-v3.4-beta.zip`（48.3 MB 全内置版）**并解压 *(高配显卡极客也可选下 282 MB 的 `turn-the-page-max-v3.4-beta.zip`)*；
+2. 打开 `chrome://extensions`，开启右上角 **开发者模式**；
 3. 点击 **加载已解压的扩展程序**，选择解压后的目录；
-4. 把右上角的太阳翻页书图标固定到工具栏，在任意网页点开即可开始跨页搜索！
+4. 把太阳翻页书图标固定到工具栏，在任意网页点开即可直接开搜，无需任何额外下载！
 
-*(Chrome 应用商店审核中，过审后将支持一键安装。MCP 接入说明见 [`mcp/README.md`](mcp/README.md)。)*
+*(Chrome 应用商店准备上架中。MCP 接入说明见 [`mcp/README.md`](mcp/README.md)。)*
 
 ---
 
-## 开源协议
+## 开源协议与隐私
 
-源码与模型权重均采用 **Apache License 2.0** 协议开源，详见 [`LICENSE`](LICENSE)；隐私政策见 [`PRIVACY.md`](PRIVACY.md)。
+源码与模型权重均采用 **Apache License 2.0** 协议开源，详见 [`LICENSE`](LICENSE)；完整权限与零数据收集声明见 [`PRIVACY.md`](PRIVACY.md)。

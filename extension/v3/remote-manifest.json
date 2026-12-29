@@ -1,26 +1,25 @@
 {
-  "version": "v3.3-beta-fp16-20261227",
-  "totalBytes": 445609075,
+  "version": "v3.4-beta-litev2-20261229",
+  "totalBytes": 38226352,
   "mirrors": [
-    "https://huggingface.co/The-Tree-Diagram-designer/turn-the-page/resolve/main/",
-    "https://github.com/The-Tree-Diagram-designer/turn-the-page/releases/download/v3.3-beta/"
+    "https://huggingface.co/The-Tree-Diagram-designer/turn-the-page/resolve/main/lite-v2-v34/"
   ],
   "files": {
     "embedding.bin": {
-      "size": 196609536,
-      "sha256": "6a230400bdc30e4577e414b550c44ef5eb42b7f743cbc4ad2d89efd93c288139"
+      "size": 12633984,
+      "sha256": "f8cfbb8cacea03a7078548493d74d7b72b4f9a93148e4e4f39c6af2c920568dc"
     },
     "encoder.onnx": {
-      "size": 221764690,
-      "sha256": "511ca03689d436fa1c7a7947707be64771d791de310a69104eb67f73c5b15d57"
+      "size": 15567811,
+      "sha256": "2edff1aa60916ab80c73d14edb9c91b36dc731f4421999e1af3a9f653179f5b7"
     },
     "exploration.onnx": {
       "size": 40564,
       "sha256": "65466f7129a27af0f7ccc38fcd178b403c876acd01b2d644ee14a68249c189b1"
     },
     "meta.onnx": {
-      "size": 35789,
-      "sha256": "d4a2b37eae18c8e44959590e435cd398a562d2d5235a732ef1a0e2a011fd1e0f"
+      "size": 128479,
+      "sha256": "a6b187de70978de9e8846cd26c1a8ecf860e4da8f21e5162f7abe80bce18ff2e"
     },
     "meta_moe.onnx": {
       "size": 128961,
@@ -39,8 +38,8 @@
       "sha256": "720ed22c686d9809d3dd7084ec1b3af753329ed99c136980bccff682e26be1b8"
     },
     "scales.bin": {
-      "size": 1024008,
-      "sha256": "a6081da9e084438176a737a95c8ce11f95ac37f6d359f4628573ffb78d367bcc"
+      "size": 131604,
+      "sha256": "bf5e122677baceeeda9745c8ef17bf62418700aa310a4e9969b656f6ab433ef1"
     },
     "scheduler.onnx": {
       "size": 7213807,
@@ -51,12 +50,12 @@
       "sha256": "0382adbfe0224d45bcfe8cb0c9be608eb7edcb83c9d0d5c76dc22fd00f086cf4"
     },
     "tokenizer.json": {
-      "size": 17525329,
-      "sha256": "197d4cc5406ee12cc50c8b5511f2393cc32d9db321545979ce041c1199178356"
+      "size": 1159106,
+      "sha256": "ab32070d19069963580a099e6eada737a0206cd057e9a3b1441683fa24e99fbc"
     },
     "tokenizer_config.json": {
-      "size": 46440,
-      "sha256": "1d2f82c1341a79748e00efe82e67690f99d00b3c2a894f2b23128fd9d3519da3"
+      "size": 2085,
+      "sha256": "408c85d0f8f446bdd3b6228605c51f098f183d9cd9256e5b5a55f277b01ab1af"
     }
   }
 }

@@ -96,7 +96,7 @@ chrome.omnibox.onInputEntered.addListener(async (text, disposition) => {
   })
 })
 
-async function ensureOffscreen() {
+async function ensureOffscreen(siteOnly) {
   const contexts = await chrome.runtime.getContexts?.({
     contextTypes: ['OFFSCREEN_DOCUMENT'],
   }).catch(() => null)
@@ -104,7 +104,7 @@ async function ensureOffscreen() {
   if (await chrome.offscreen.hasDocument?.().catch(() => false)) return
   if (!offscreenCreatePromise) {
     offscreenCreatePromise = chrome.offscreen.createDocument({
-      url: 'offscreen.html',
+      url: siteOnly ? 'offscreen.html#site' : 'offscreen.html',
       reasons: ['DOM_PARSER', 'WORKERS', 'BLOBS'],
       justification: 'Run Page Graph search WebGPU semantic ranking and crawl graph indexing.',
     }).finally(() => {
@@ -115,7 +115,7 @@ async function ensureOffscreen() {
 }
 
 async function sendToOffscreen(action, params) {
-  await ensureOffscreen()
+  await ensureOffscreen(['site_ready','scan_site','site_status','stop_site_scan','clear_site_cache','grep_cache'].includes(action))
   for (let attempt = 0; attempt < 12; attempt++) {
     try {
       return await chrome.runtime.sendMessage({ target: 'offscreen', action, params })
@@ -163,6 +163,17 @@ async function handleNativeCommand(msg) {
   const action = msg?.action
   const params = msg?.params ?? {}
 
+  if (['scan_site','site_status','stop_site_scan','clear_site_cache','grep_cache'].includes(action)) {
+    if (action === 'scan_site' && !(await hasHostPermission(params.url))) return {ok:false,error:'Site access required'}
+    if (action === 'grep_cache') {
+      const status = await sendToOffscreen('site_status', {scanId:params.scanId})
+      if (!status?.ok) return status
+      if (!(await hasHostPermission(status.url))) return {ok:false,error:'Site access required'}
+    }
+    return sendToOffscreen(action, params)
+  }
+
+  if (action === 'site_ready') return sendToOffscreen(action,{})
   if (action === 'ping') {
     return sendToOffscreen('ping', {})
   }
@@ -328,12 +339,12 @@ function ensureNativeConnected() {
 chrome.runtime.onInstalled.addListener(() => { ensureNativeConnected() })
 chrome.runtime.onStartup.addListener(() => { ensureNativeConnected() })
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.action === 'deadlineSnapshot' && _sender.url === chrome.runtime.getURL('offscreen.html')) {
+  if (msg?.action === 'deadlineSnapshot' && _sender.url?.split('#')[0] === chrome.runtime.getURL('offscreen.html')) {
     foreground.get(msg.ticket)?.(msg.snapshot)
     sendResponse(true)
     return false
   }
-  if (msg?.action === 'renderedSeed' && _sender.url === chrome.runtime.getURL('offscreen.html')) {
+  if (msg?.action === 'renderedSeed' && _sender.url?.split('#')[0] === chrome.runtime.getURL('offscreen.html')) {
     // Never navigate or read a different page, even during a redirect.
     chrome.tabs.query({}).then(async tabs => {
       const tab = tabs.find(t => t.url === msg.url && !t.discarded && !t.incognito)
@@ -341,6 +352,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       const cap = await captureTabSeed(tab)
       return cap?.url === msg.url ? cap.html : null
     }).then(sendResponse, () => sendResponse(null))
+    return true
+  }
+  if (msg?.target === 'background' && msg.action==='panel_snapshot') {
+    if (_sender.url !== chrome.runtime.getURL('results.html')) return false
+    chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT']}).then(async contexts=>{
+      if (!contexts.length || !await hasHostPermission(msg.params.url)) return {ok:false}
+      return chrome.runtime.sendMessage({target:'offscreen',action:msg.action,params:msg.params})
+    }).then(sendResponse,()=>sendResponse({ok:false}))
     return true
   }
   if (msg?.target === 'background') {
@@ -356,3 +375,39 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   return false
 })
 ensureNativeConnected()
+
+// Revoked site access must also invalidate existing private snapshots.
+chrome.permissions.onRemoved.addListener(async permissions=>{
+  if (!permissions.origins?.length) return
+  const contexts=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT']})
+  if (contexts.length) chrome.runtime.sendMessage({target:'offscreen',action:'clear_site_cache',params:{all:true}}).catch(()=>{})
+})
+
+// Manual Fetch hides Location. Observe only while this offscreen scan is alive.
+// An absent or delayed header never grants permission to auto-follow.
+chrome.runtime.onConnect.addListener(port=>{
+  if (port.name!=='site-redirects' || port.sender?.url?.split('#')[0]!==chrome.runtime.getURL('offscreen.html')) return
+  const event=chrome.webRequest?.onHeadersReceived
+  const initiator=chrome.runtime.getURL('').slice(0,-1)
+  let origin, documentId, closed=false
+  function observe(d) {
+    if (d.initiator!==initiator || d.method!=='GET' || ![301,302,303,307,308].includes(d.statusCode)) return
+    if (closed || d.tabId!==-1 || d.documentId!==documentId) return
+    if (new URL(d.url).origin!==origin) return
+    const locations=(d.responseHeaders??[]).filter(h=>h.name.toLowerCase()==='location')
+    if (locations.length===1 && locations[0].value) port.postMessage({url:d.url,location:locations[0].value})
+  }
+  port.onDisconnect.addListener(()=>{closed=true; event?.removeListener(observe)})
+  port.onMessage.addListener(async data=>{
+    if (origin) return
+    const u=new URL(data.origin)
+    if (!event || !/^https?:$/.test(u.protocol)) return port.disconnect()
+    origin=u.origin
+    const [context]=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT']})
+    if (closed) return
+    documentId=context?.documentId
+    if (!documentId) return port.disconnect()
+    event.addListener(observe,{urls:[u.protocol+'//'+u.hostname+'/*'],types:['xmlhttprequest']},['responseHeaders'])
+    port.postMessage({ready:true})
+  })
+})

@@ -9,7 +9,9 @@ export async function loadRanker(ort, base, spec, {provider='wasm', probe=false,
   const sessions={}, cache=new Map()
   const perf={provider,warmMs:null,avgBatchMs:null,batches:0,slowGpu:provider==='wasm'}
   const updateSlowGpu=()=>{
-    perf.slowGpu=Boolean(provider==='wasm'||(perf.avgBatchMs!=null?perf.avgBatchMs>=400:(perf.warmMs!=null&&perf.warmMs>=450)))
+    // Never flag based on one-time cold WebGPU shader compilation (warmMs) or a single busy spike.
+    // Only flag WebGPU after >=3 real multi-row batches sustainably average >=750ms (e.g. old iGPUs ~1400ms+).
+    perf.slowGpu=Boolean(provider==='wasm'||(perf.batches>=3&&perf.avgBatchMs!=null&&perf.avgBatchMs>=750))
   }
   const tracker=spec.adaptive?(await import('./adaptive.mjs')).tracker:null
   let combine=tracker?.()
@@ -149,8 +151,9 @@ export async function loadRanker(ort, base, spec, {provider='wasm', probe=false,
     let stop=opened?result.stop.data[0]:null
     if(combine){
       const metaSession=experts?.enableRankerMoe&&(!opened||!experts.protectOpened)?experts.sessions.metaMoe:sessions.meta
+      const poolTemp=pool.map(i=>(temporal[i]??0)*.6)
       refined=await combine(state,opened,true,pool.map(i=>urls[i]),result.view.data,
-        [...result.channel.data,1,0,0],semantic,null,spec.residual==="pure"?null:spec.residual==="bounded"?Array.from(result.delta.data,v=>.1*v/(1+Math.abs(v))):result.delta.data,input,metaSession)
+        [...result.channel.data,1,0,0],semantic,null,spec.residual==="pure"?null:spec.residual==="bounded"?Array.from(result.delta.data,v=>.1*v/(1+Math.abs(v))):result.delta.data,input,metaSession,poolTemp)
       rank=refined.values
       if(stale())return null
       if(opened)stop=(await sessions.stop.run({vec:args.vec,rank:input(rank,rank.length),

@@ -379,6 +379,10 @@ async function executeCrawl(task, {
 }
 
 async function handleAction(action, params = {}) {
+  if (['scan_site','site_status','stop_site_scan','clear_site_cache','grep_cache'].includes(action)) {
+    const {siteAction} = await import('./site-grep.mjs')
+    return siteAction(action,params)
+  }
   switch (action) {
     case 'control': {
       const {taskId,operation} = params
@@ -408,6 +412,11 @@ async function handleAction(action, params = {}) {
         await saveTask(t)
         return formatTaskResults(t,{topK:params.topK})
       })
+    }
+    case 'site_ready': return {ok:true}
+    case 'panel_snapshot': {
+      const {panelSnapshot}=await import('./site-grep.mjs')
+      return panelSnapshot(params.url,params.auth,params.includeAttachments)
     }
     case 'ping': {
       return {
@@ -695,7 +704,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 })
 
 // Optional background prewarm: ONLY active when bundle.experts.prewarm === true
-fetch(new URL('./v3/bundle.json', import.meta.url), { redirect: 'error' })
+if (location.hash !== '#site') fetch(new URL('./v3/bundle.json', import.meta.url), { redirect: 'error' })
   .then(r => (r.ok ? r.json() : null))
   .then(b => {
     if (b?.experts?.enabled && b.experts.prewarm === true) {
@@ -703,3 +712,28 @@ fetch(new URL('./v3/bundle.json', import.meta.url), { redirect: 'error' })
     }
   })
   .catch(() => {})
+
+// A panel owns only its scan. Closing it must also stop an in-flight start.
+chrome.runtime.onConnect.addListener(port=>{
+  if (port.name!=='site-scan' || port.sender?.url?.split('?')[0]!==chrome.runtime.getURL('results.html')) return
+  let closed=false, started=false, scanId
+  function cancel() {
+    closed=true
+    if (scanId) handleAction('stop_site_scan',{scanId}).catch(()=>{})
+  }
+  port.onDisconnect.addListener(cancel)
+  port.onMessage.addListener(async params=>{
+    if (started || closed) return
+    started=true
+    try {
+      const {siteAction}=await import('./site-grep.mjs')
+      if (closed) return
+      const result=await siteAction('scan_site',{...params,background:true},true)
+      scanId=result.scanId
+      if (closed) cancel()
+      else port.postMessage(result)
+    } catch(e) {
+      if (!closed) port.postMessage({ok:false,error:e.message})
+    }
+  })
+})

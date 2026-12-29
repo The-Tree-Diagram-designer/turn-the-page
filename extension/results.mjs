@@ -6,6 +6,7 @@ import { normalizeTargetTypes } from './resource-types.mjs'
 import { applyDocumentI18n, formatTypeLabel, getLangPref, setLangPref, t } from './i18n.mjs'
 import { analyzeQueryWithSemantic, ensureSemanticReady, getSemanticBackend, scoreWithSemantic } from './semantic.mjs'
 import { loadTask, saveTask } from './storage.mjs'
+import { annotateGroups } from './site-group.mjs'
 
 applyDocumentI18n()
 
@@ -33,7 +34,7 @@ function maybeShowLowSpecTip(perf) {
     lowSpecTip.hidden = true
     return
   }
-  if (perf?.slowGpu) lowSpecTip.hidden = false
+  lowSpecTip.hidden = !perf?.slowGpu
 }
 enableLowSpecBtn?.addEventListener('click', () => {
   if (lowSpec) {
@@ -332,7 +333,101 @@ document.querySelector('#typeFilterWrap')?.addEventListener('click', event => {
   applyTargetTypes(set.size ? [...set] : ['all'])
 })
 
-function renderSection(section, pages) {
+const matchTypesBar = document.querySelector('#matchTypes')
+const matchGroupsBar = document.querySelector('#matchGroups')
+let selectedMatchType = 'all'
+let selectedMatchGroup = 'all'
+let selectedMatchTaskId = null
+let matchGroupsExpanded = false
+const MAX_COLLAPSED_GROUPS = 4
+
+function matchTypeBucket(page) {
+  const cat = page.linkCategory
+  if (cat === 'docs') return 'docs'
+  if (cat === 'downloads') return 'downloads'
+  if (cat === 'interactive') return 'interactive'
+  return 'webpage'
+}
+
+function matchTypeLabel(key) {
+  if (key === 'docs') return t('tabDocs')
+  if (key === 'downloads') return t('tabDownloads')
+  if (key === 'interactive') return t('tabInteractive')
+  return t('typeWebpage')
+}
+
+function makeFacetPill(kind, key, label, count, active, titleText, onPick) {
+  const btn = document.createElement('button')
+  btn.type = 'button'
+  btn.className = 'facet-pill' + (active ? ' active' : '')
+  btn.dataset[kind] = key
+  btn.setAttribute('aria-pressed', String(active))
+  if (titleText) btn.title = titleText
+  const name = document.createElement('span')
+  name.className = 'facet-pill-label'
+  name.textContent = label
+  const num = document.createElement('span')
+  num.className = 'facet-pill-count'
+  num.textContent = String(count)
+  btn.append(name, num)
+  btn.onclick = () => onPick(key)
+  return btn
+}
+
+function renderMatchTypeBar(typeCounts, total) {
+  if (!matchTypesBar) return
+  matchTypesBar.replaceChildren()
+  const order = ['webpage', 'docs', 'downloads', 'interactive'].filter(k => typeCounts.has(k))
+  const show = order.length >= 2
+  matchTypesBar.hidden = !show
+  if (!show) return
+  const pick = key => {
+    if (selectedMatchType === key) return
+    selectedMatchType = key
+    render(true)
+  }
+  matchTypesBar.append(makeFacetPill('type', 'all', t('tabAll'), total, selectedMatchType === 'all', '', pick))
+  for (const k of order) {
+    matchTypesBar.append(makeFacetPill('type', k, matchTypeLabel(k), typeCounts.get(k), selectedMatchType === k, '', pick))
+  }
+}
+
+function renderMatchFacetBar(groups, groupCounts, total) {
+  if (!matchGroupsBar) return
+  matchGroupsBar.replaceChildren()
+  const nonEmpty = groups.filter(g => (groupCounts.get(g.key) || 0) > 0 || selectedMatchGroup === g.key)
+  const show = nonEmpty.length >= 2
+  matchGroupsBar.hidden = !show
+  if (!show) return
+  const pick = key => {
+    if (selectedMatchGroup === key) return
+    selectedMatchGroup = key
+    render(true)
+  }
+  matchGroupsBar.append(makeFacetPill('group', 'all', t('tabAll'), total, selectedMatchGroup === 'all', '', pick))
+  const visibleGroups = matchGroupsExpanded ? nonEmpty : nonEmpty.slice(0, MAX_COLLAPSED_GROUPS)
+  if (!matchGroupsExpanded && selectedMatchGroup !== 'all' && !visibleGroups.some(g => g.key === selectedMatchGroup)) {
+    const sel = nonEmpty.find(g => g.key === selectedMatchGroup)
+    if (sel) visibleGroups.push(sel)
+  }
+  for (const g of visibleGroups) {
+    matchGroupsBar.append(makeFacetPill('group', g.key, g.label, groupCounts.get(g.key) || 0, selectedMatchGroup === g.key, g.key, pick))
+  }
+  const hiddenCount = nonEmpty.length - visibleGroups.length
+  if (hiddenCount > 0 || (matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS)) {
+    const more = document.createElement('button')
+    more.type = 'button'
+    more.className = 'facet-pill facet-more'
+    more.textContent = matchGroupsExpanded ? t('lessBtn') : `+${hiddenCount} ▾`
+    more.onclick = () => {
+      matchGroupsExpanded = !matchGroupsExpanded
+      render(true)
+    }
+    matchGroupsBar.append(more)
+  }
+}
+
+function renderSection(section, pages, showGroupTag = false) {
   section.hidden = !pages.length
   section.querySelector('ol').replaceChildren(...pages.map(page => {
     const item = document.createElement('li')
@@ -348,6 +443,12 @@ function renderSection(section, pages) {
     } else evidence.textContent = snippet
     const meta = document.createElement('p')
     meta.className = 'meta'
+    if (showGroupTag && page.groupLabel) {
+      const tag = document.createElement('span')
+      tag.className = 'facet-tag'
+      tag.textContent = page.groupLabel
+      meta.append(tag)
+    }
     if (page.linkFormat && page.linkFormat !== 'webpage') {
       const badge = document.createElement('span')
       badge.className = 'badge'
@@ -447,7 +548,69 @@ function render(force = false) {
     return
   }
   pendingDeferredRender = false
-  renderSection(matches, contentMatches.slice(0, Number(resultLimit.value)))
+  if (selectedMatchTaskId !== task.id) {
+    selectedMatchTaskId = task.id
+    selectedMatchType = 'all'
+    selectedMatchGroup = 'all'
+    matchGroupsExpanded = false
+  }
+  let matchScope = '/'
+  try {
+    const p = new URL(task.url).pathname
+    matchScope = /\.[a-z0-9]+$/i.test(p) ? new URL('.', task.url).pathname : p
+  } catch {}
+  const maxShown = Math.max(10, Number(resultLimit.value) || 20)
+  // Only build facets from genuinely relevant top results, never irrelevant background-crawled pages.
+  const facetPool = contentMatches
+    .filter(p => Boolean(p.content) || Boolean(p.v3 && p.v3.rank > 0))
+    .slice(0, Math.max(20, maxShown))
+  const pagesWithTitles = pages.map(p => ({
+    url: p.url,
+    title: p.pageTitle || p.extractedTitle || '',
+    kind: p.linkFormat && p.linkFormat !== 'webpage' ? p.linkFormat : undefined,
+  }))
+  const matchLinkLabels = new Map()
+  for (const p of pages) {
+    if (!p?.url) continue
+    try {
+      const path = new URL(p.url).pathname.replace(/\/+$/, '') || '/'
+      const raw = p.pageTitle || p.extractedTitle || p.source?.text || ''
+      const anchor = raw.replace(/\s+/g, ' ').trim().slice(0, 80)
+      if (anchor.length >= 2 && !/^https?:\/\//i.test(anchor) && !matchLinkLabels.has(path)) {
+        matchLinkLabels.set(path, anchor)
+      }
+    } catch {}
+  }
+  const typeCounts = new Map()
+  for (const p of facetPool) {
+    const b = matchTypeBucket(p)
+    typeCounts.set(b, (typeCounts.get(b) || 0) + 1)
+  }
+  if (typeCounts.size < 2 || (selectedMatchType !== 'all' && !typeCounts.has(selectedMatchType))) {
+    selectedMatchType = 'all'
+  }
+  renderMatchTypeBar(typeCounts, facetPool.length)
+  const typeFiltered = selectedMatchType === 'all'
+    ? facetPool
+    : facetPool.filter(p => matchTypeBucket(p) === selectedMatchType)
+  for (const p of facetPool) {
+    if (!p.title && (p.pageTitle || p.extractedTitle)) p.title = p.pageTitle || p.extractedTitle
+  }
+  const matchGroups = annotateGroups(facetPool, pagesWithTitles, matchScope, matchLinkLabels)
+  if (matchGroups.length < 2 || (selectedMatchGroup !== 'all' && !matchGroups.some(g => g.key === selectedMatchGroup))) {
+    selectedMatchGroup = 'all'
+  }
+  const groupCounts = new Map()
+  for (const p of typeFiltered) {
+    const k = p.groupKey || '/'
+    groupCounts.set(k, (groupCounts.get(k) || 0) + 1)
+  }
+  renderMatchFacetBar(matchGroups, groupCounts, typeFiltered.length)
+  const baseMatches = facetPool.length ? typeFiltered : contentMatches
+  const visibleMatches = selectedMatchGroup === 'all'
+    ? baseMatches
+    : baseMatches.filter(p => (p.groupKey || '/') === selectedMatchGroup)
+  renderSection(matches, visibleMatches.slice(0, maxShown), matchGroups.length >= 2 && selectedMatchGroup === 'all')
   const shownLeads = leadMatches.slice(0, Math.min(8, Number(resultLimit.value)))
   renderSection(leads, shownLeads)
   if (leadsWrap) leadsWrap.hidden = !shownLeads.length
@@ -681,6 +844,48 @@ async function refreshActiveTabSeed() {
 }
 
 if (isSidePanelMode) {
+  const drawer = document.querySelector('#siteGrep')
+  const modeBar = document.querySelector('#modeBar')
+  const scanAtt = document.querySelector('#scanAttachments')
+  drawer.hidden = false
+  drawer.classList.add('mode-driven')
+  if (modeBar) modeBar.hidden = false
+  const syncModeButtons = () => {
+    if (!modeBar) return
+    const activeMode = !drawer.open ? 'smart' : (scanAtt?.checked ? 'files' : 'batch')
+    for (const btn of modeBar.querySelectorAll('.mode-btn')) {
+      const isActive = btn.dataset.mode === activeMode
+      btn.classList.toggle('active', isActive)
+      btn.setAttribute('aria-selected', String(isActive))
+    }
+  }
+  drawer.addEventListener('toggle', async () => {
+    syncModeButtons()
+    if (!drawer.open) return
+    const {mountScan} = await import('./site-panel.mjs')
+    mountScan(drawer,auth)
+  })
+  scanAtt?.addEventListener('change', syncModeButtons)
+  modeBar?.addEventListener('click', async event => {
+    const btn = event.target.closest('.mode-btn[data-mode]')
+    if (!btn) return
+    const mode = btn.dataset.mode
+    if (mode === 'smart') {
+      drawer.open = false
+      syncModeButtons()
+      queryInput?.focus()
+      return
+    }
+    const wantFiles = mode === 'files'
+    drawer.open = true
+    if (scanAtt && scanAtt.checked !== wantFiles) {
+      scanAtt.checked = wantFiles
+      scanAtt.dispatchEvent(new Event('change'))
+    }
+    syncModeButtons()
+    const {mountScan} = await import('./site-panel.mjs')
+    mountScan(drawer, auth)
+  })
   searchForm.hidden = false
   chrome.tabs.onActivated?.addListener(() => { if (!task) refreshActiveTabSeed().catch(() => {}) })
   chrome.tabs.onUpdated?.addListener((_, info, tab) => {

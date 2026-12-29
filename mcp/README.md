@@ -32,7 +32,11 @@ node mcp/install-native-host.mjs
 
 ---
 
-## 提供给 AI 的 7 个工具
+## 会话级站内批量查找
+
+对已授权的只读目录调用 `pgs_scan_site`，使用返回的 `scanId` 反复调用 `pgs_grep_cache`。可用 `pgs_site_status` 查看进度、`pgs_stop_site_scan` 停止、`pgs_clear_site_cache` 清除。显式设置 `includeAttachments: true` 可将 DOCX、PPTX、XLSX 和 PDF 的文字层加入同一快照，结果含 `kind` 与 `locator`。登录态快照不会随账号切换自动更新。详见[参数示例、缓存边界与浏览器验收](../docs/site-grep.md)。
+
+## 其他常用工具
 
 | MCP 工具名 | `pgs-cli` 命令 | 能力说明 |
 |---|---|---|
@@ -57,7 +61,7 @@ node mcp/install-native-host.mjs
   "mcpServers": {
     "page-graph-search": {
       "command": "node",
-      "args": ["/Users/ai/page-graph-search/mcp/mcp-server.mjs"]
+      "args": ["/path/to/turn-the-page/mcp/mcp-server.mjs"]
     }
   }
 }
@@ -67,8 +71,8 @@ node mcp/install-native-host.mjs
 无需任何第三方 MCP 适配器，直接在 `pi` 规则或提示词里告诉它需要站内多跳检索时执行：
 
 ```bash
-node /Users/ai/page-graph-search/mcp/pgs-cli.mjs tabs
-node /Users/ai/page-graph-search/mcp/pgs-cli.mjs search "报错排查手册"
-node /Users/ai/page-graph-search/mcp/pgs-cli.mjs read "https://example.com/docs/troubleshoot"
-node /Users/ai/page-graph-search/mcp/pgs-cli.mjs export <taskId> --out task.json
+node /path/to/turn-the-page/mcp/pgs-cli.mjs tabs
+node /path/to/turn-the-page/mcp/pgs-cli.mjs search "报错排查手册"
+node /path/to/turn-the-page/mcp/pgs-cli.mjs read "https://example.com/docs/troubleshoot"
+node /path/to/turn-the-page/mcp/pgs-cli.mjs export <taskId> --out task.json
 ```

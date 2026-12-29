@@ -542,6 +542,7 @@ async function loadBundleInner(onProgress=null){
   ort.env.wasm.numThreads=1
   ort.env.wasm.wasmPaths=new URL('./vendor/',import.meta.url).href
   const tokenizer=new PreTrainedTokenizer(await readV3Json(base,'tokenizer.json'),await readV3Json(base,'tokenizer_config.json'))
+  tokenizer.modeBase=r.vocab[0]-2
   const experts=await loadExpertConfig(ort,base,bundle,provider)
   let ranker
   try{

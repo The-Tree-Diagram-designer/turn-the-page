@@ -3,7 +3,7 @@ import { diversifyFrontier, extraLexicalSignals, graphSignals, lexicalSignals, s
 import { pageUrl, parsePage } from './parse.mjs'
 import { QUERY_PROBE_META } from './query-intent-weights.mjs'
 import { analyzeUrlShape, classifyQueryIntent, isSameSiteHost, normalize, scoreContent, scoreSource, scoreUrl, tokenize, urlCoverage } from './ranking.mjs'
-import { classifyLinkResource, isInteractiveUrl, isUtilityPath, normalizeTargetTypes } from './resource-types.mjs'
+import { documentKind, classifyLinkResource, isInteractiveUrl, isUtilityPath, normalizeTargetTypes } from './resource-types.mjs'
 import { saveTask } from './storage.mjs'
 import { crawlModulation, crawlWeights, extractModulationGates, resolveModulatedWeights } from './weights.mjs'
 import { CRAWL_TREES_ENABLED, crawlTreeCorrection } from './crawl-trees.mjs'
@@ -479,7 +479,11 @@ async function discoverFromLlmsAndDocsIndex(origin, docsIndexUrls, probeLlms, se
   return { matched: matched.slice(0, 25), shallowFallback }
 }
 
-async function fetchPage(url, signal, timeoutMs, credentials = 'omit', retries = 2, allowance = null, onRateLimit = null) {
+export function reducedHostLimit(current) {
+  return Math.max(2, Math.floor(current / 2))
+}
+
+export async function fetchPage(url, signal, timeoutMs, credentials = 'omit', retries = 2, allowance = null, onRateLimit = null, scoped = false) {
   const startedAt = Date.now()
   const maxTotalMs = Math.max(1, timeoutMs)
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -488,10 +492,12 @@ async function fetchPage(url, signal, timeoutMs, credentials = 'omit', retries =
     try {
       const response = await fetch(url, {
         credentials,
+        ...(scoped ? { redirect: 'manual', cache: 'no-store' } : {}),
         headers: { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
         referrerPolicy: credentials === 'include' ? 'same-origin' : 'no-referrer',
         signal: AbortSignal.any([signal, AbortSignal.timeout(remaining)]),
       })
+      if (scoped && response.type === 'opaqueredirect') return {redirect:true}
       const address = pageUrl(response.url)
       const ct = response.headers.get('content-type') ?? ''
       const cd = response.headers.get('content-disposition') ?? ''
@@ -507,7 +513,7 @@ async function fetchPage(url, signal, timeoutMs, credentials = 'omit', retries =
         await response.body?.cancel()
         return null
       }
-      if (response.status === 429) onRateLimit?.()
+      if (response.status === 429) onRateLimit?.(response.headers.get('retry-after'))
       if ((response.status === 429 || response.status >= 500) && attempt < retries) {
         await response.body?.cancel()
         const delayMs = Math.min(400 * (attempt + 1), maxTotalMs - (Date.now() - startedAt) - 300)
@@ -523,7 +529,7 @@ async function fetchPage(url, signal, timeoutMs, credentials = 'omit', retries =
       }
       if (!/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(ct)) {
         await response.body?.cancel()
-        const fileLeaf = classifyResponseFileLeaf(ct, cd)
+        const fileLeaf = classifyResponseFileLeaf(ct, cd, address)
         return fileLeaf ? { address, fileLeaf } : null
       }
       const reader = response.body.getReader()
@@ -590,7 +596,12 @@ async function discoverOpenSearch(openSearchUrl, query, baseOrigin, signal, rema
   }
 }
 
-function classifyResponseFileLeaf(contentType, contentDisposition = '') {
+function classifyResponseFileLeaf(contentType, contentDisposition, address) {
+  const kind=documentKind(address,contentType,contentDisposition)
+  if (kind) {
+    const linkFormat=kind==='pdf'?'pdf':kind==='pptx'?'slides':'office'
+    return {kind,linkCategory:'docs',linkFormat,skipFetch:true,isLeafResource:true}
+  }
   const ct = contentType.toLowerCase()
   if (/^application\/pdf(?:;|$)/.test(ct)) {
     return { linkCategory: 'docs', linkFormat: 'pdf', skipFetch: true, isLeafResource: true }
@@ -641,6 +652,7 @@ function recordPage(task, original, response, observePage, signal, deadline, pag
     }
     if (parsed.isJsShell) task.seedIsJsShell = true
   }
+  page.pageTitle = (parsed.titles.find(Boolean) || parsed.headings.find(Boolean) || '').slice(0, 160)
   page.content = scoreContent(
     task.query, parsed.titles, parsed.paragraphs, parsed.headings, page.url, parsed.linkDensity,
   )
@@ -1083,7 +1095,7 @@ export async function crawl(task, signal, update, {
   const hostRateCap = new Map()
   const onHostRateLimit = host => {
     const cur = hostRateCap.get(host) ?? maxConcurrentPerHost
-    hostRateCap.set(host, Math.max(2, Math.floor(cur / 2)))
+    hostRateCap.set(host, reducedHostLimit(cur))
   }
   const pageSnippets = scorePages ? new Map() : null
   let semanticLinksScored = 0

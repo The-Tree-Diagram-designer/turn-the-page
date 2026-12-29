@@ -27,14 +27,14 @@
       4.410743713378906e-06
     ],
     "files": {
-      "embedding.bin": "6a230400bdc30e4577e414b550c44ef5eb42b7f743cbc4ad2d89efd93c288139",
-      "encoder.onnx": "511ca03689d436fa1c7a7947707be64771d791de310a69104eb67f73c5b15d57",
-      "meta.onnx": "d4a2b37eae18c8e44959590e435cd398a562d2d5235a732ef1a0e2a011fd1e0f",
+      "embedding.bin": "f8cfbb8cacea03a7078548493d74d7b72b4f9a93148e4e4f39c6af2c920568dc",
+      "encoder.onnx": "2edff1aa60916ab80c73d14edb9c91b36dc731f4421999e1af3a9f653179f5b7",
+      "meta.onnx": "a6b187de70978de9e8846cd26c1a8ecf860e4da8f21e5162f7abe80bce18ff2e",
       "opened.onnx": "7d7c5f5efd50e25a619776b9ce5604c333a2e628878f343dc2710761361d0c0d",
       "pending.onnx": "6469d10342390bab548fa70a5c5f2b7801a68f05ffd8cdf56ca44e3f45da8ab9",
       "router.onnx": "720ed22c686d9809d3dd7084ec1b3af753329ed99c136980bccff682e26be1b8",
       "stop.onnx": "0382adbfe0224d45bcfe8cb0c9be608eb7edcb83c9d0d5c76dc22fd00f086cf4",
-      "scales.bin": "a6081da9e084438176a737a95c8ce11f95ac37f6d359f4628573ffb78d367bcc"
+      "scales.bin": "bf5e122677baceeeda9745c8ef17bf62418700aa310a4e9969b656f6ab433ef1"
     },
     "gate_scale": 0.3,
     "head_errors": {
@@ -49,8 +49,8 @@
     "residual": "adaptive",
     "source": "d3e72ec6d9e7147158661d666d92331f9591c2e5252ae921bb1f0fb903aa3957",
     "vocab": [
-      256002,
-      768
+      32901,
+      384
     ],
     "weight_mode": "unified",
     "window": 384,

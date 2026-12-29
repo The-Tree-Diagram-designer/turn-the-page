@@ -90,7 +90,32 @@
           <button type="button" id="toggleFormats" class="chip chip-sub" data-i18n="tabFormatsDown">Formats ▾</button>
         </div>
       </div>
+      <div id="modeBar" class="mode-bar" role="tablist" hidden>
+        <button type="button" class="mode-btn active" data-mode="smart" role="tab" aria-selected="true" data-i18n="modeSmart">Smart Search</button>
+        <button type="button" class="mode-btn" data-mode="batch" role="tab" aria-selected="false" data-i18n="modeBatch">Batch Scan</button>
+        <button type="button" class="mode-btn" data-mode="files" role="tab" aria-selected="false" data-i18n="modeFiles">PDF &amp; Office</button>
+      </div>
     </header>
+    <details id="siteGrep" hidden>
+      <summary data-i18n="siteGrep"></summary>
+      <div class="controls">
+        <label><span data-i18n="scanPrefix"></span> <input id="scanPrefix" size="16" value="/" autocomplete="off"></label>
+        <label><span data-i18n="scanPages"></span> <select id="scanPages"><option>50</option><option selected>100</option><option>200</option></select></label>
+        <label><span data-i18n="depthLabel"></span> <input id="scanDepth" type="number" min="0" max="20" value="4"></label>
+        <label><input id="scanAttachments" type="checkbox"><span data-i18n="scanAttachments"></span></label>
+        <button id="scanStart" data-i18n="scanStart"></button>
+        <button id="scanStop" hidden data-i18n="stopBtn"></button>
+        <button id="scanReuse" hidden data-i18n="scanReuse"></button>
+        <button id="scanClear" data-i18n="scanClear"></button>
+      </div>
+      <div id="scanStats" role="status"></div>
+      <input id="scanFind" type="search" maxlength="256" autocomplete="off" data-i18n-placeholder="scanFind" disabled>
+      <label><input type="checkbox" id="scanRegex"><span data-i18n="scanRegex"></span></label>
+      <div id="scanHits" role="status"></div>
+      <div id="scanTypes" class="facet-bar" role="group" hidden></div>
+      <div id="scanGroups" class="facet-bar" role="group" hidden></div>
+      <ol id="scanList"></ol>
+    </details>
     <p id="progress" class="status-line" role="status" data-i18n="loading">Loading…</p>
     <progress id="modelProgress" class="model-progress" max="100" value="0" hidden></progress>
     <div id="lowSpecTip" class="lowspec-tip" hidden>
@@ -103,7 +128,7 @@
     <p id="googleBanner" class="banner" hidden>
       <a id="googleBannerLink" target="_blank" rel="noopener noreferrer" data-i18n="googleSiteBanner">Search this site on Google →</a>
     </p>
-    <section id="matches" hidden><h2 class="sr-only" data-i18n="resultsSrHeading">Search results</h2><ol class="google-list"></ol></section>
+    <section id="matches" hidden><h2 class="sr-only" data-i18n="resultsSrHeading">Search results</h2><div id="matchTypes" class="facet-bar" role="group" hidden></div><div id="matchGroups" class="facet-bar" role="group" hidden></div><ol class="google-list"></ol></section>
     <details id="leadsWrap" class="leads-drawer" hidden>
       <summary id="leadsSummary" data-i18n="leadsDefault">Unverified leads</summary>
       <section id="leads" hidden><ol class="google-list"></ol></section>
