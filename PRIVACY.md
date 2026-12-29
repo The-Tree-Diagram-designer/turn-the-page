@@ -18,7 +18,7 @@ Turn the Page ("the Extension") is designed to operate **100% locally inside you
 - **`nativeMessaging`**: Optional local-only bridge allowing locally installed AI coding agents (MCP clients) on your own computer to call the Extension. No data leaves your machine.
 
 ## 3. Zero External Network Calls (Packaged Releases)
-The official Chrome Web Store and GitHub Release ZIP packages (`turn-the-page-v3.4-beta.zip` and `turn-the-page-max-v3.4-beta.zip`) bundle all open-source ONNX model weights locally inside the extension package and make **zero external model-download requests**.
+The official Chrome Web Store and GitHub Release ZIP packages (`turn-the-page-v0.7.0.zip` and `turn-the-page-max-v0.7.0.zip`) bundle all open-source ONNX model weights locally inside the extension package and make **zero external model-download requests**.
 
 *(Developers who clone the Git source repository without binary weights may optionally load weights on first run from the public read-only Hugging Face mirror `huggingface.co/The-Tree-Diagram-designer/turn-the-page`, verified via cryptographic SHA-256 hashes with zero user data transmitted.)*
 
