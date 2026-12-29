@@ -9,8 +9,8 @@ export function mountScan(drawer,auth) {
   const files=r=>r.includeAttachments?' · '+t('scanFileCount',{n:r.filesIndexed,f:r.filesSkipped}):''
   const reuse=el('scanReuse')
   const stats=el('scanStats'), list=el('scanList'), hits=el('scanHits'), typeBar=el('scanTypes'), groupBar=el('scanGroups')
-  let port, scanId, poll, debounce, generation=0, revision=0, source, lastResult=null, selectedType='all', selectedGroup='all', selectedGroupLabel='', groupsExpanded=false
-  const MAX_COLLAPSED=4
+  let port, scanId, poll, debounce, generation=0, revision=0, source, lastResult=null, selectedType='all', selectedGroup='all', selectedGroupLabel='', groupsExpanded=false, seenGroupOrder=[]
+  const MAX_COLLAPSED=3
   async function call(action,params={}) {
     const r=await chrome.runtime.sendMessage({target:'background',action,params})
     if (!r?.ok) throw Error(r?.error || t('statusInterrupted'))
@@ -63,7 +63,10 @@ export function mountScan(drawer,auth) {
       tag.textContent=page.groupLabel
       li.append(tag)
     }
-    li.append(a,page.snippet)
+    const snip=document.createElement('p')
+    snip.className='scan-snippet'
+    snip.textContent=page.snippet || ''
+    li.append(a,snip)
     return li
   }
   function renderHits() {
@@ -92,12 +95,20 @@ export function mountScan(drawer,auth) {
       }
     }
     const afterType=selectedType==='all' ? r.matches : r.matches.filter(p=>kindBucket(p)===selectedType)
-    const groups=Array.isArray(r.groups) ? [...r.groups] : []
-    if (selectedGroup!=='all') {
-      const matched=groups.find(g=>g.key===selectedGroup)
-      if (matched) selectedGroupLabel=matched.label
-      else groups.push({key:selectedGroup, label:selectedGroupLabel || selectedGroup, count:0, filesCount:0})
+    const rawGroups=Array.isArray(r.groups) ? r.groups : []
+    const byKey=new Map(rawGroups.map(g=>[g.key,g]))
+    const seen=new Set(seenGroupOrder)
+    for (const g of rawGroups) {
+      if (!seen.has(g.key)) { seenGroupOrder.push(g.key); seen.add(g.key) }
     }
+    if (selectedGroup!=='all') {
+      if (!seen.has(selectedGroup)) seenGroupOrder.push(selectedGroup)
+      const matched=byKey.get(selectedGroup)
+      if (matched) selectedGroupLabel=matched.label
+    }
+    const groups=seenGroupOrder
+      .filter(k=>byKey.has(k) || k===selectedGroup)
+      .map(k=>byKey.get(k) || {key:k, label:(k===selectedGroup ? selectedGroupLabel : '') || k, count:0, filesCount:0})
     const hasGroups=groups.length>=2 || selectedGroup!=='all'
     const groupCounts=new Map()
     for (const page of afterType) {
@@ -113,10 +124,12 @@ export function mountScan(drawer,auth) {
       groupBar.replaceChildren()
       const nonEmpty=hasGroups ? groups.filter(g=>(groupCounts.get(g.key)||0)>0 || selectedGroup===g.key) : []
       groupBar.hidden=nonEmpty.length<2 && selectedGroup==='all'
+      groupBar.classList.toggle('is-expanded', groupsExpanded)
       if (!groupBar.hidden) {
         groupBar.append(makePill('group', 'all', t('tabAll'), afterType.length, selectedGroup==='all'))
-        const shown=groupsExpanded ? nonEmpty : nonEmpty.slice(0, MAX_COLLAPSED)
-        if (!groupsExpanded && selectedGroup!=='all' && !shown.some(g=>g.key===selectedGroup)) {
+        const shouldCollapse=!groupsExpanded && nonEmpty.length>MAX_COLLAPSED+1
+        const shown=shouldCollapse ? nonEmpty.slice(0, MAX_COLLAPSED) : nonEmpty
+        if (shouldCollapse && selectedGroup!=='all' && !shown.some(g=>g.key===selectedGroup)) {
           const sel=nonEmpty.find(g=>g.key===selectedGroup)
           if (sel) shown.push(sel)
         }
@@ -124,7 +137,7 @@ export function mountScan(drawer,auth) {
           groupBar.append(makePill('group', g.key, g.label, groupCounts.get(g.key)||0, selectedGroup===g.key, g.key))
         }
         const hiddenCount=nonEmpty.length-shown.length
-        if (hiddenCount>0 || (groupsExpanded && nonEmpty.length>MAX_COLLAPSED)) {
+        if (hiddenCount>0 || (groupsExpanded && nonEmpty.length>MAX_COLLAPSED+1)) {
           const more=document.createElement('button')
           more.type='button'
           more.className='facet-pill facet-more'
@@ -146,6 +159,7 @@ export function mountScan(drawer,auth) {
       selectedGroup='all'
       selectedGroupLabel=''
       groupsExpanded=false
+      seenGroupOrder=[]
       list.replaceChildren()
       if (typeBar) { typeBar.replaceChildren(); typeBar.hidden=true }
       if (groupBar) { groupBar.replaceChildren(); groupBar.hidden=true }

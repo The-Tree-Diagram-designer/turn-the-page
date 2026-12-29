@@ -258,9 +258,21 @@ function isPrivateHost(host) {
 function link(url, page = null) {
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.textContent = url
+  anchor.title = url
   anchor.target = '_blank'
   anchor.rel = 'noopener noreferrer'
+  if (page) {
+    const rawTitle = String(page.pageTitle || page.extractedTitle || '').replace(/\s+/g, ' ').trim()
+    anchor.textContent = rawTitle || url.replace(/^https?:\/\//i, '')
+  } else {
+    try {
+      const u = new URL(url)
+      const sameHost = task?.url && new URL(task.url).host === u.host
+      anchor.textContent = sameHost ? (u.pathname + u.search) : (u.host + u.pathname)
+    } catch {
+      anchor.textContent = url
+    }
+  }
   if (page && chrome?.runtime?.sendMessage) {
     anchor.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
@@ -340,7 +352,8 @@ let selectedMatchGroup = 'all'
 let selectedMatchGroupLabel = ''
 let selectedMatchTaskId = null
 let matchGroupsExpanded = false
-const MAX_COLLAPSED_GROUPS = 4
+let seenMatchGroupOrder = []
+const MAX_COLLAPSED_GROUPS = 3
 
 function matchTypeBucket(page) {
   const cat = page.linkCategory
@@ -400,6 +413,7 @@ function renderMatchFacetBar(groups, groupCounts, total) {
   const nonEmpty = groups.filter(g => (groupCounts.get(g.key) || 0) > 0 || selectedMatchGroup === g.key)
   const show = nonEmpty.length >= 2 || selectedMatchGroup !== 'all'
   matchGroupsBar.hidden = !show
+  matchGroupsBar.classList.toggle('is-expanded', matchGroupsExpanded)
   if (!show) return
   const pick = (key, label = '') => {
     if (selectedMatchGroup === key) return
@@ -408,8 +422,9 @@ function renderMatchFacetBar(groups, groupCounts, total) {
     render(true)
   }
   matchGroupsBar.append(makeFacetPill('group', 'all', t('tabAll'), total, selectedMatchGroup === 'all', '', key => pick(key, '')))
-  const visibleGroups = matchGroupsExpanded ? nonEmpty : nonEmpty.slice(0, MAX_COLLAPSED_GROUPS)
-  if (!matchGroupsExpanded && selectedMatchGroup !== 'all' && !visibleGroups.some(g => g.key === selectedMatchGroup)) {
+  const shouldCollapse = !matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS + 1
+  const visibleGroups = shouldCollapse ? nonEmpty.slice(0, MAX_COLLAPSED_GROUPS) : nonEmpty
+  if (shouldCollapse && selectedMatchGroup !== 'all' && !visibleGroups.some(g => g.key === selectedMatchGroup)) {
     const sel = nonEmpty.find(g => g.key === selectedMatchGroup)
     if (sel) visibleGroups.push(sel)
   }
@@ -417,7 +432,7 @@ function renderMatchFacetBar(groups, groupCounts, total) {
     matchGroupsBar.append(makeFacetPill('group', g.key, g.label, groupCounts.get(g.key) || 0, selectedMatchGroup === g.key, g.key, key => pick(key, g.label)))
   }
   const hiddenCount = nonEmpty.length - visibleGroups.length
-  if (hiddenCount > 0 || (matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS)) {
+  if (hiddenCount > 0 || (matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS + 1)) {
     const more = document.createElement('button')
     more.type = 'button'
     more.className = 'facet-pill facet-more'
@@ -436,7 +451,8 @@ function renderSection(section, pages, showGroupTag = false, keepVisible = false
     const item = document.createElement('li')
     if (page.tier === 'answer') item.className = 'is-answer'
     const evidence = document.createElement('p')
-    const {snippet} = getEvidence(page, task.label ?? task.query)
+    evidence.className = 'snippet'
+    const {snippet} = getEvidence(page, task.label ?? task.query, 180)
     const q = task.label.trim()
     const offset = snippet.toLowerCase().indexOf(q.toLowerCase())
     if (q && offset >= 0) {
@@ -544,6 +560,7 @@ function render(force = false) {
     excludedPart,
     hover: hoverHint,
   })
+  progress.title = progress.textContent
   googleBanner.hidden = !googleUrl
 
   if (!force && (inWarmup || isHoveringResults)) {
@@ -557,6 +574,7 @@ function render(force = false) {
     selectedMatchGroup = 'all'
     selectedMatchGroupLabel = ''
     matchGroupsExpanded = false
+    seenMatchGroupOrder = []
   }
   let matchScope = '/'
   try {
@@ -602,30 +620,39 @@ function render(force = false) {
   if (selectedMatchGroup !== 'all' && allGroupByKey.has(selectedMatchGroup)) {
     selectedMatchGroupLabel = allGroupByKey.get(selectedMatchGroup).label
   }
+  const groupCounts = new Map()
+  for (const p of typeFiltered) {
+    const k = p.groupKey || '/'
+    groupCounts.set(k, (groupCounts.get(k) || 0) + 1)
+  }
   const topForGroups = typeFiltered.slice(0, Math.max(20, maxShown))
   const topGroupCounts = new Map()
   for (const p of topForGroups) {
     const k = p.groupKey || '/'
     topGroupCounts.set(k, (topGroupCounts.get(k) || 0) + 1)
   }
-  const matchGroups = [...topGroupCounts.keys()]
-    .map(key => allGroupByKey.get(key))
-    .filter(Boolean)
-    .sort((a, b) => (topGroupCounts.get(b.key) - topGroupCounts.get(a.key)) || (b.count - a.count))
-  if (selectedMatchGroup !== 'all' && !matchGroups.some(g => g.key === selectedMatchGroup)) {
-    const existing = allGroupByKey.get(selectedMatchGroup)
-    matchGroups.push(existing || {
-      key: selectedMatchGroup,
-      label: selectedMatchGroupLabel || selectedMatchGroup,
+  // Append-only stable chip ordering: only lock order once >=2 groups are actually visible (don't freeze seed '/' into slot 0),
+  // then newly discovered groups strictly append at the end so existing chips never jump under the cursor.
+  const candidateKeys = [...topGroupCounts.keys()].filter(key => allGroupByKey.has(key))
+  const shouldLockOrder = seenMatchGroupOrder.length > 0 || candidateKeys.length >= 2 || selectedMatchGroup !== 'all'
+  if (shouldLockOrder) {
+    const seenSet = new Set(seenMatchGroupOrder)
+    const newcomers = candidateKeys
+      .filter(key => !seenSet.has(key))
+      .sort((a, b) => (topGroupCounts.get(b) - topGroupCounts.get(a)) || ((allGroupByKey.get(b)?.count || 0) - (allGroupByKey.get(a)?.count || 0)))
+    for (const key of newcomers) seenMatchGroupOrder.push(key)
+    if (selectedMatchGroup !== 'all' && !seenMatchGroupOrder.includes(selectedMatchGroup)) {
+      seenMatchGroupOrder.push(selectedMatchGroup)
+    }
+  }
+  const matchGroups = (shouldLockOrder ? seenMatchGroupOrder : candidateKeys)
+    .filter(key => topGroupCounts.has(key) || (groupCounts.get(key) || 0) > 0 || key === selectedMatchGroup)
+    .map(key => allGroupByKey.get(key) || {
+      key,
+      label: (key === selectedMatchGroup ? selectedMatchGroupLabel : '') || key,
       count: 0,
       filesCount: 0,
     })
-  }
-  const groupCounts = new Map()
-  for (const p of typeFiltered) {
-    const k = p.groupKey || '/'
-    groupCounts.set(k, (groupCounts.get(k) || 0) + 1)
-  }
   renderMatchFacetBar(matchGroups, groupCounts, typeFiltered.length)
   const baseMatches = allRelevant.length ? typeFiltered : contentMatches
   const visibleMatches = selectedMatchGroup === 'all'
@@ -867,6 +894,7 @@ async function refreshActiveTabSeed() {
 }
 
 if (isSidePanelMode) {
+  document.body.classList.add('side-panel')
   const drawer = document.querySelector('#siteGrep')
   const modeBar = document.querySelector('#modeBar')
   const scanAtt = document.querySelector('#scanAttachments')
