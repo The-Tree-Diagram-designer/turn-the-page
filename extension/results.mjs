@@ -445,8 +445,24 @@ function renderMatchFacetBar(groups, groupCounts, total) {
   }
 }
 
+function displayModelScore(page, topRank) {
+  if (Number.isFinite(page.v3?.confidence)) return String(Math.max(1, Math.min(99, Math.round(page.v3.confidence * 100))))
+  const r = Number(page.v3?.rank)
+  if (!Number.isFinite(r)) return '0'
+  const top = Number.isFinite(topRank) ? topRank : r
+  const hasLex = Boolean(page.content?.score > 0)
+  const ceil = top >= 4
+    ? Math.min(99, Math.round(78 + 21 * (1 - Math.exp(-top / 12))))
+    : hasLex
+      ? Math.min(94, Math.max(68, Math.round(76 + Math.max(-4, top) * 3)))
+      : Math.max(20, Math.min(64, Math.round(50 + top * 3)))
+  const gap = Math.max(0, top - r)
+  return String(Math.max(1, Math.min(99, Math.round(ceil * Math.exp(-gap / 14)))))
+}
+
 function renderSection(section, pages, showGroupTag = false, keepVisible = false) {
   section.hidden = !pages.length && !keepVisible
+  const topV3Rank = pages.reduce((best, p) => (Number.isFinite(p.v3?.rank) ? Math.max(best, p.v3.rank) : best), -Infinity)
   section.querySelector('ol').replaceChildren(...pages.map(page => {
     const item = document.createElement('li')
     if (page.tier === 'answer') item.className = 'is-answer'
@@ -484,7 +500,7 @@ function renderSection(section, pages, showGroupTag = false, keepVisible = false
       ? t('tierAnswer')
       : page.tier === 'candidate' ? t('tierCandidate') : t('tierLead')
     meta.append(page.v3
-      ? t('metaModel', { score: page.v3.rank.toFixed(2), depth: page.depth, tier: tierLabel })
+      ? t('metaModel', { score: displayModelScore(page, topV3Rank), depth: page.depth, tier: tierLabel })
       : t('metaRule', { score: page.score, depth: page.depth, tier: tierLabel }))
     const sourceUrl = page.source?.url ?? page.parent
     if (sourceUrl) meta.append(t('metaSource'), link(sourceUrl))

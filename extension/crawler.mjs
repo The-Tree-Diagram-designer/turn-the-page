@@ -18,11 +18,18 @@ const EXTERNAL_SOCIAL_HOST_RE = /(?:^|\.)(?:facebook\.com|twitter\.com|x\.com|li
 const SOCIAL_QUERY_RE = /\b(?:facebook|twitter|linkedin|instagram|bsky|bluesky|tiktok|youtube|social)\b|(?:微博|推特|领英|youtube|油管|social)/iu
 const AUTH_LINK_PATH_RE = /\/(?:login|signin|sign-in|logout|signout|sign-out|sso|oauth|auth\/login|page_views|external_tools|images\/thumbnails)(?:\/|$)|\/(?:edit|revisions|launch)(?:\/|$)/i
 const AUTH_LINK_QUERY_RE = /\b(?:login|log\s*in|signin|sign\s*in|logout|sign\s*out|sso|oauth|auth|password|account)\b|(?:登录|登陆|注销|退出|账号|密码|认证)/iu
-const LOCALE_SUBDOMAIN_RE = /^(zh|cn|tw|ja|jp|ko|kr|es|fr|de|pt|ru|it|ar|nl|pl|tr|vi|uk|id|fa|he|hi|th|sv|cs|ro|hu|el|da|fi|no|zh-cn|zh-tw|pt-br)\./i
+const TRAP_PATH_RE = /\/(?:\.within\.website|honeypot|tarpit|cdn-cgi)(?:\/|$)/i
+const PRINT_DUMP_PATH_RE = /\/(?:_print|singlehtml)(?:\/|$)|\/print\.html$/i
+const PRINT_QUERY_RE = /\bprint\b|打印/iu
+const LOCALE_SUBDOMAIN_RE = /^(zh-[a-z-]+|zh|cn|tw|ja|jp|ko|kr|es|fr|de|pt|ru|it|ar|nl|pl|tr|vi|uk|id|fa|he|hi|th|sv|cs|ro|hu|el|da|fi|no|pt-br)\./i
 const LOCALE_PATH_SEG_SET = new Set(['zh','zh-cn','zh-tw','zh-hans','zh-hant','cn','tw','ja','jp','ko','kr','es','es-es','fr','fr-fr','de','de-de','pt','pt-br','pt-pt','ru','it-it','ar','nl','pl','tr','vi','uk','id-id','fa','he','hi','th','sv','cs','ro','hu','el','da','fi','no'])
 const LEGACY_NODE_VER_RE = /\/latest-v\d+(?:\.x)?(?:\/|$)/i
 const TRAILING_SEMVER_RE = /\/\d+\.\d+\.\d+(?:\/)?$/
-const QUERY_VERSION_RE = /\b(?:v?\d+\.\d+|node\s*\d+|version\s*\d+)\b/i
+const VERSION_SUBDOMAIN_RE = /^(?:v\d+(?:\.\d+)?|main|next|canary|nightly|beta)\./i
+const CURRENT_DOC_RE = /\/(?:current|latest|stable)(?:\/|$)/i
+const NUMERIC_DOC_VER_RE = /\/docs\/(?:\d+(?:\.\d+)?|devel|nightly|next|beta)(?:\/|$)/i
+const SEMVER_SEG_RE = /\/v\d+\.\d+\.\d+(?:\/|$)/i
+const QUERY_VERSION_RE = /\b(?:v?\d+\.\d+|node\s*\d+|version\s*\d+|beta|nightly|canary|devel)\b/i
 
 function queryMatchesLocale(code, query) {
   if (!query) return false
@@ -42,6 +49,8 @@ export function isForeignLocaleSubdomain(candHost, seedHost, query = '') {
   if (!cm) return false
   const sm = sh.match(LOCALE_SUBDOMAIN_RE)
   if (sm && sm[1] === cm[1]) return false
+  // If user is already on a localized subdomain (e.g. zh.wikipedia.org), don't drift to a sibling variant (e.g. zh-yue.wikipedia.org).
+  if (sm && cm[1] !== sm[1]) return true
   return !queryMatchesLocale(cm[1], query)
 }
 
@@ -69,8 +78,13 @@ export function isForeignLocalePath(candUrl, seedUrl, query = '') {
 export function isLegacyDocVersion(candUrl, seedUrl, query = '') {
   if (!candUrl || !seedUrl || QUERY_VERSION_RE.test(query)) return false
   try {
-    const cp = new URL(candUrl).pathname
-    const sp = new URL(seedUrl).pathname
+    const cu = new URL(candUrl)
+    const su = new URL(seedUrl)
+    const cp = cu.pathname
+    const sp = su.pathname
+    if (VERSION_SUBDOMAIN_RE.test(cu.hostname) && !VERSION_SUBDOMAIN_RE.test(su.hostname)) return true
+    if (CURRENT_DOC_RE.test(sp) && NUMERIC_DOC_VER_RE.test(cp) && !NUMERIC_DOC_VER_RE.test(sp)) return true
+    if (SEMVER_SEG_RE.test(cp) && !SEMVER_SEG_RE.test(sp)) return true
     if (LEGACY_NODE_VER_RE.test(cp) && !LEGACY_NODE_VER_RE.test(sp)) return true
     if (TRAILING_SEMVER_RE.test(cp) && !TRAILING_SEMVER_RE.test(sp)) return true
     return false
@@ -93,9 +107,13 @@ export function isVendorMarketingHost(candHost, seedHost, query = '') {
 }
 
 export function isUnwantedAuthLink(urlStr, query = '') {
-  if (!urlStr || AUTH_LINK_QUERY_RE.test(query)) return false
+  if (!urlStr) return false
   try {
-    return AUTH_LINK_PATH_RE.test(new URL(urlStr).pathname)
+    const path = new URL(urlStr).pathname
+    if (TRAP_PATH_RE.test(path)) return true
+    if (!PRINT_QUERY_RE.test(query) && PRINT_DUMP_PATH_RE.test(path)) return true
+    if (AUTH_LINK_QUERY_RE.test(query)) return false
+    return AUTH_LINK_PATH_RE.test(path)
   } catch {
     return false
   }
@@ -567,7 +585,7 @@ export async function fetchPage(url, signal, timeoutMs, credentials = 'omit', re
         offset += c.byteLength
       }
       const html = decodeHtmlResponse(merged, ct)
-      if (html.length < 25_000 && /Just a moment\.\.\.|Verify you are human|Checking your browser/i.test(html.slice(0, 4096))) {
+      if (html.length < 30_000 && /Just a moment\.\.\.|Verify you are human|Checking your browser|Making sure you'?re not a bot|anubis_challenge/i.test(html.slice(0, 6144))) {
         return { blockedOrAuth: true, challenge: true }
       }
       return { address, html, truncated }

@@ -16,6 +16,28 @@ function tokens(text) {
   }
   return out
 }
+const CAMEL_WORD_RE = /\b[A-Za-z]*?(?:[a-z][A-Z]|[A-Z]{2,}[a-z]{2,})[A-Za-z]*\b/g
+function camelSubtokens(text) {
+  const raw = String(text ?? '')
+  const matches = raw.match(CAMEL_WORD_RE)
+  if (!matches) return []
+  const out = []
+  for (const word of matches) {
+    const camel = word
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/([A-Z]{2,})([A-Z][a-z])/g, '$1 $2')
+    if (camel !== word) for (const w of tokens(camel)) out.push(w)
+    // Also split ALLCAPS+lowercase identifiers like "VEXcode" -> "VEX code" without losing "HTMLParser" -> "HTML Parser".
+    const acro = word.replace(/([A-Z]{2,})([a-z]{2,})/g, '$1 $2')
+    if (acro !== word && acro !== camel) for (const w of tokens(acro)) out.push(w)
+  }
+  return out
+}
+function docTokens(text) {
+  const base = tokens(text)
+  const extra = camelSubtokens(text)
+  return extra.length ? base.concat(extra) : base
+}
 function expandDocTokens(set) {
   for(const w of [...set]){
     const sub=w.match(/^(\d{1,3})([a-z])$/)
@@ -28,6 +50,12 @@ function expandDocTokens(set) {
 export function terms(text) {
   const t=tokens(text), chars=[...t.join('')]
   return [new Set(t),new Set(chars.slice(1).map((v,i)=>chars[i]+v))]
+}
+function docTerms(text) {
+  const t=tokens(text), chars=[...t.join('')]
+  const w=new Set(t)
+  for(const s of camelSubtokens(text)) w.add(s)
+  return [expandDocTokens(w),new Set(chars.slice(1).map((v,i)=>chars[i]+v))]
 }
 const freq = values => {
   const f=new Map()
@@ -57,19 +85,18 @@ export function graph(query,pages) {
   })
   const n=order.size, urls=[...order.keys()], [q,g]=terms(query), docs=[]
   const x=urls.map((url,i)=>{
-    const u=new URL(url),[rawWords,grams]=terms(decoded(u.pathname+' '+u.search.slice(1))), row=zeros(15)
-    const words=expandDocTokens(rawWords)
+    const u=new URL(url),[words,grams]=docTerms(decoded(u.pathname+' '+u.search.slice(1))), row=zeros(15)
     docs.push(words)
     row[0]=coverage(q,words); row[2]=coverage(g,grams)
     if(i<m){
-      const p=pages[i], [rw,b]=terms([...p.titles,...p.headings].join(' '))
-      const w=expandDocTokens(rw), bodyW=expandDocTokens(terms(p.paragraphs.join(' '))[0])
+      const p=pages[i], [w,b]=docTerms([...p.titles,...p.headings].join(' '))
+      const bodyW=docTerms(p.paragraphs.join(' '))[0]
       row[4]=coverage(q,w);row[5]=coverage(q,bodyW)
       row[2]=Math.max(row[2],coverage(g,b)); row[14]=1
     }
     const from=refs.get(url)??[]
     for(const [,label,main] of from){
-      const [rw,b]=terms(label), w=expandDocTokens(rw)
+      const [w,b]=docTerms(label)
       row[1]=Math.max(row[1],coverage(q,w));row[2]=Math.max(row[2],coverage(g,b))
       row[6]=Math.max(row[6],Number(main))
     }
@@ -130,7 +157,7 @@ export function views(state,opened) {
 }
 
 function relevance(query,text) {
-  const [q,g]=terms(query),[rw,b]=terms(text),w=expandDocTokens(rw)
+  const [q,g]=terms(query),[w,b]=docTerms(text)
   return .5*coverage(q,w)+.3*coverage(g,b)+.15*match(q,w)/Math.sqrt(Math.max(w.size,1))+
     .2*Number(Boolean(query.trim())&&lower(text).includes(lower(query)))
 }
@@ -213,7 +240,7 @@ function pack(tokenizer,query,opened,url,units,limit) {
     add({order:-1,off:0,ids:encode(decoded(url))},24)
     const pins=selected.length
     const ws=windows(units.filter(b=>b!==title&&b.kind!=='url'),tokenizer,144,0)
-    const docs=ws.map(w=>tokens(w.text)),q=new Set(tokens(query)),n=ws.length
+    const docs=ws.map(w=>docTokens(w.text)),q=new Set(tokens(query)),n=ws.length
     const avg=Math.max(1,sum(docs.map(d=>d.length))/Math.max(1,n))
     const df=freq(docs.flatMap(d=>[...new Set(d)]))
     let parent

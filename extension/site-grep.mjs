@@ -78,11 +78,11 @@ export function scopeOf(url, prefix) {
   }
   // Same-origin direct attachment links (e.g. /files/a.pdf, /wp-content/uploads/b.docx) discovered on
   // an in-scope HTML page may sit outside scopePrefix; attachments never contribute HTML out-links.
-  function acceptAttachment(raw, base = seed.href) {
+  function acceptAttachment(raw, base = seed.href, download = false) {
     const href = checkSafe(raw, base, true, false)
     if (!href) return
     const u = new URL(href)
-    if (documentKind(href) || /\/(?:files\/\d+|download)\/?$/i.test(u.pathname)) return href
+    if (download || documentKind(href) || /\/(?:files\/\d+|attachments?\/|download[^/]*)\/?$/i.test(u.pathname)) return href
   }
   if (!accept(seed.href)) throw Error('Seed outside scope or unsafe')
   return {url: seed.href, scopePrefix: path || '/', accept, acceptAttachment}
@@ -110,6 +110,15 @@ function extract(html, url, discover, linkLabels) {
       }
     }
     if (!discover(rawHref, base, a.hasAttribute('download'))) break
+  }
+  if (discover) {
+    for (const f of root.querySelectorAll('iframe[src],frame[src]')) {
+      if (!discover(f.getAttribute('src'), base, false)) break
+    }
+    for (const el of root.querySelectorAll('[data-href],[data-url]')) {
+      if (el.matches('a,area')) continue
+      if (!discover(el.getAttribute('data-href') || el.getAttribute('data-url'), base, false)) break
+    }
   }
   for (const el of root.querySelectorAll('p,br,li,tr,td,div,section,h1,h2,h3,h4,h5,h6,article,nav,header,footer')) el.after('\n')
   const text = title + '\n' + root.textContent.replace(/[^\S\n]+/g,' ').replace(/\n+/g,'\n').trim()
@@ -156,7 +165,7 @@ async function walk(c, scope, auth) {
         const url = scope.accept(raw,base,true)
         if (!url) {
           if (s.includeAttachments) {
-            const attUrl = scope.acceptAttachment(raw,base)
+            const attUrl = scope.acceptAttachment(raw,base,download)
             if (attUrl && !seen.has(attUrl)) recordFile(attUrl,documentKind(attUrl),depth+1)
           }
           return true

@@ -303,26 +303,50 @@ export function parsePage(html, address, query) {
     }
   }
 
-  // Extract embedded SPA hydrated HTML bodies (e.g. Canvas ENV.WIKI_PAGE.body, Next.js JSON) safely without executing scripts.
-  // Intentionally omit generic "description" to avoid pulling in embedded LTI/plugin catalog metadata (e.g. Khan Academy/YouTube tools).
+  // Extract embedded SPA hydrated HTML bodies (e.g. Canvas ENV.WIKI_PAGE.body, ENV.ASSIGNMENT.description, Next.js RSC) safely without executing scripts.
+  // Keep excluding generic plugin "description" to avoid pulling in LTI/plugin catalog metadata (e.g. Khan Academy/YouTube tools).
   const embeddedHtmlChunks = []
+  const rscTextChunks = []
   const EMBEDDED_HTML_RE = /"(?:body|html|content|rendered_body|wiki_page_body)"\s*:\s*"((?:[^"\\]|\\.){20,120000})"/gu
+  const LMS_ENTITY_DESC_RE = /"(?:ASSIGNMENT|QUIZ|DISCUSSION_TOPIC|ANNOUNCEMENT|SYLLABUS|SUBMISSION)"\s*:\s*\{[^{}]{0,600}?"description"\s*:\s*"((?:[^"\\]|\\.){20,120000})"/gu
+  const RSC_PUSH_RE = /__next_f\.push\(\[\s*1\s*,\s*"((?:[^"\\]|\\.){24,180000})"\s*\]\)/gu
   for (const script of root.querySelectorAll('script:not([src])')) {
     const raw = script.textContent
     if (!raw || raw.length > 600_000) continue
     if (raw.includes('<') || raw.includes('\\u003c') || raw.includes('\\u003C')) {
-      for (const m of raw.matchAll(EMBEDDED_HTML_RE)) {
-        if (!/(?:<[a-z]|\\u003[cC][a-z])/i.test(m[1])) continue
-        try {
-          const decoded = JSON.parse(`"${m[1]}"`)
-          if (typeof decoded === 'string' && /<[a-z][^>]*>/i.test(decoded)) {
-            embeddedHtmlChunks.push(decoded)
-            if (embeddedHtmlChunks.length >= 24) break
-          }
-        } catch {}
+      for (const re of [EMBEDDED_HTML_RE, LMS_ENTITY_DESC_RE]) {
+        for (const m of raw.matchAll(re)) {
+          if (!/(?:<[a-z]|\\u003[cC][a-z])/i.test(m[1])) continue
+          try {
+            const decoded = JSON.parse(`"${m[1]}"`)
+            if (typeof decoded === 'string' && /<[a-z][^>]*>/i.test(decoded)) {
+              embeddedHtmlChunks.push(decoded)
+              if (embeddedHtmlChunks.length >= 24) break
+            }
+          } catch {}
+        }
+        if (embeddedHtmlChunks.length >= 24) break
       }
     }
-    if (embeddedHtmlChunks.length >= 24) break
+    if (rscTextChunks.length < 40 && raw.includes('__next_f.push')) {
+      for (const m of raw.matchAll(RSC_PUSH_RE)) {
+        try {
+          const payload = JSON.parse(`"${m[1]}"`)
+          if (typeof payload !== 'string') continue
+          for (const cm of payload.matchAll(/"children"\s*:\s*"((?:[^"\\]|\\.){12,2000})"/gu)) {
+            try {
+              const txt = JSON.parse(`"${cm[1]}"`).replace(/\s+/g, ' ').trim()
+              if (txt.length >= 12 && /\s/.test(txt) && !/^[./_a-z0-9-]+$/i.test(txt)) {
+                rscTextChunks.push(txt)
+                if (rscTextChunks.length >= 40) break
+              }
+            } catch {}
+          }
+        } catch {}
+        if (rscTextChunks.length >= 40) break
+      }
+    }
+    if (embeddedHtmlChunks.length >= 24 && rscTextChunks.length >= 40) break
   }
 
   // Inline scripts and structured data can contain literal routes. Never execute them.
@@ -348,7 +372,7 @@ export function parsePage(html, address, query) {
     element.remove()
   }
 
-  if (embeddedHtmlChunks.length) {
+  if (embeddedHtmlChunks.length || rscTextChunks.length) {
     const hostContainer = root.querySelector('main,article,[role="main"]') ?? root.querySelector('body') ?? root
     const doc = root.ownerDocument
     if (doc && typeof DOMParser !== 'undefined') {
@@ -362,6 +386,13 @@ export function parsePage(html, address, query) {
           sec.innerHTML = fragDoc.body?.innerHTML ?? ''
           wrap.appendChild(sec)
         } catch {}
+      }
+      if (rscTextChunks.length && (hostContainer.textContent ?? '').replace(/\s+/g, ' ').trim().length < 200) {
+        for (const txt of rscTextChunks) {
+          const pEl = doc.createElement('p')
+          pEl.textContent = txt
+          wrap.appendChild(pEl)
+        }
       }
       if (wrap.childNodes.length) hostContainer.appendChild(wrap)
     }
@@ -438,6 +469,31 @@ export function parsePage(html, address, query) {
       !inBoilerplate,
       compactDesc,
     )
+  }
+
+  // Same-origin <iframe> / <frame> links (common on legacy university/government portals) and clickable [data-href]/[data-url] cards.
+  for (const frame of root.querySelectorAll('iframe[src],frame[src]')) {
+    const rawSrc = frame.getAttribute('src')
+    const resolved = pageUrl(rawSrc, base)
+    if (!resolved || ignoredAssets.test(new URL(resolved).pathname)) continue
+    try {
+      if (baseOrigin && new URL(resolved).origin !== baseOrigin) continue
+    } catch { continue }
+    const label = cleanLabelText(frame.getAttribute('title') || frame.getAttribute('name') || frame.getAttribute('aria-label') || '') || cleanPathDesc(resolved)
+    occurrences.push([resolved, label, 1])
+    add(rawSrc, scoreLinkContext ? u => scoreSource(query, label, label, label, u) : null, linkStructureWeights.inMainContent, true, label)
+  }
+  for (const el of root.querySelectorAll('[data-href],[data-url]')) {
+    if (el.matches('a,area')) continue
+    const rawHref = el.getAttribute('data-href') || el.getAttribute('data-url')
+    const resolved = pageUrl(rawHref, base)
+    if (!resolved || ignoredAssets.test(new URL(resolved).pathname)) continue
+    try {
+      if (baseOrigin && new URL(resolved).origin !== baseOrigin) continue
+    } catch { continue }
+    const label = cleanLabelText(el.getAttribute('aria-label') || el.textContent || '').slice(0, 140)
+    if (label) occurrences.push([resolved, label, 1])
+    add(rawHref, scoreLinkContext ? u => scoreSource(query, label, label, label, u) : null, linkStructureWeights.inMainContent, true, label)
   }
 
   for (const route of scriptRoutes) add(route)
