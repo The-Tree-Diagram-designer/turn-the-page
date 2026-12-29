@@ -191,15 +191,45 @@ export function controller({ranker,policy,tokenizer,query,requests,ms,window=384
         const desc=p.linkDescs?.get(u)||''
         return [u,desc&&desc.length>(label?.length??0)?desc:(label||desc),main]
       })
-      let paragraphs=p.paragraphs
+      let titles=p.titles??[]
+      let paragraphs=p.paragraphs??[]
+      let blocks=p.blocks??[]
       let bestAnchor=''
-      const bodyLen=(paragraphs??[]).join(' ').trim().length
-      if(pages.length&&!(p.headings?.length)&&bodyLen<120){
-        bestAnchor=String(page.source?.text??'').trim()
-        for(const prev of pages)for(const [u,label] of prev.links)if(u===page.url&&(label?.length??0)>bestAnchor.length)bestAnchor=label.trim()
-        if(bestAnchor&&!(paragraphs??[]).some(t=>t.includes(bestAnchor)))paragraphs=[...(paragraphs??[]),bestAnchor]
+      const bodyLen=paragraphs.join(' ').trim().length
+      const hasOwnHeading=(p.headings?.length??0)>0||(titles.filter(t=>String(t??'').trim()).length>=2)
+      const isSpaShell=Boolean(p.isJsShell)||(!hasOwnHeading&&bodyLen<120&&!(p.mainLinks?.size))
+      if(pages.length&&isSpaShell){
+        // Prefer the link's own clean anchor label from prev.links over page.source.text (which can include sibling links in the same container).
+        for(const prev of pages)for(const [u,label] of prev.links){
+          const clean=String(label??'').trim()
+          if(u===page.url&&clean.length>bestAnchor.length)bestAnchor=clean
+        }
+        if(!bestAnchor)bestAnchor=String(page.source?.text??'').trim()
+        if(bestAnchor){
+          const parts=bestAnchor.split(' | ')
+          if(parts.length>=2&&/^[a-z0-9\s]+$/.test(parts.at(-1)))parts.pop()
+          const displayAnchor=parts.join(' · ').trim()||bestAnchor
+          if(!paragraphs.some(t=>t.includes(displayAnchor)))paragraphs=[...paragraphs,displayAnchor]
+          const title0=String(titles[0]??'').trim()
+          // Feed rescued SPA anchor text into BOTH titles and semantic blocks so lexical title coverage
+          // and the neural encoder (visible-inputs.mjs blocks()) actually read it instead of bare shell titles like "Canvas LMS".
+          if(!titles.some(t=>t.toLowerCase().includes(displayAnchor.toLowerCase()))){
+            titles=[displayAnchor,...titles]
+          }
+          if(!blocks.some(b=>(b.text||'').includes(displayAnchor))){
+            const combinedTitle=title0&&!displayAnchor.toLowerCase().includes(title0.toLowerCase())
+              ? `${displayAnchor} · ${title0}` : displayAnchor
+            blocks=[
+              {kind:'title',order:-1,text:combinedTitle,targets:[],heading:'',breadcrumb:''},
+              ...blocks.filter(b=>b.kind!=='title'),
+              {kind:'p',order:blocks.length,text:displayAnchor,targets:[],heading:displayAnchor,breadcrumb:''},
+            ]
+          }
+          page.pageTitle=displayAnchor.slice(0,140)
+          page.extractedTitle=page.pageTitle
+        }
       }
-      pages.push({url:page.url,titles:p.titles,headings:p.headings,paragraphs,blocks:p.blocks??[],links})
+      pages.push({url:page.url,titles,headings:p.headings,paragraphs,blocks,links})
       const nowSeen=performance.now()
       if(!firstSeenMs.has(page.url))firstSeenMs.set(page.url,nowSeen)
       for(const [u] of links)if(!firstSeenMs.has(u))firstSeenMs.set(u,nowSeen)
@@ -207,12 +237,10 @@ export function controller({ranker,policy,tokenizer,query,requests,ms,window=384
       jobs.prune()
       if(policy.hierarchy)information.set(roots.get(page.url),gain(pages.at(-1),seen,seenLinks,queryWords))
       const rawEvidence=[...p.titles,...p.headings,...p.paragraphs].filter(Boolean).join(' ').slice(0,480)
-      if(bestAnchor&&bodyLen<120&&!(p.mainLinks?.size)){
-        const srcText=String(page.source?.text??'').trim()
-        let displayAnchor=(srcText&&!/^https?:\/\//i.test(srcText))?srcText:bestAnchor
-        const parts=displayAnchor.split(' | ')
+      if(bestAnchor&&isSpaShell){
+        const parts=bestAnchor.split(' | ')
         if(parts.length>=2&&/^[a-z0-9\s]+$/.test(parts.at(-1)))parts.pop()
-        displayAnchor=parts.join(' · ').trim()||bestAnchor
+        const displayAnchor=parts.join(' · ').trim()||bestAnchor
         const title0=String(p.titles?.[0]??'').trim()
         page.v3Evidence=(title0&&!displayAnchor.toLowerCase().includes(title0.toLowerCase())
           ? `${displayAnchor} · ${title0}` : displayAnchor).slice(0,480)
