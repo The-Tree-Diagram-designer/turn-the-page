@@ -5,3 +5,6 @@ node_modules/
 extension/v3/*.onnx
 extension/v3/*.bin
 extension/v3/tokenizer*.json
+extension/v3/lib.mjs
+extension/vendor/transformers.min.js
+extension/vendor/ort-wasm-*.wasm
