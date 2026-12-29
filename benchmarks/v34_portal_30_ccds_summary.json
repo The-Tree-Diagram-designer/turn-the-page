@@ -1,0 +1,189 @@
+{
+  "harness": "Claude Code (ccds / DeepSeek API), N=30 unseen portal tasks",
+  "overall": {
+    "playwright": {
+      "n": 30,
+      "pass": 26,
+      "passPct": 86.7,
+      "timeouts": 4,
+      "avgWallSec": 68.92,
+      "avgTurns": 25.67,
+      "avgTools": 31.43,
+      "avgCtxTokens": 599686,
+      "totalDeepSeekUsd": 0.819071,
+      "totalSonnetUsd": 10.86405
+    },
+    "pgs_v34": {
+      "n": 30,
+      "pass": 30,
+      "passPct": 100,
+      "timeouts": 0,
+      "avgWallSec": 30.86,
+      "avgTurns": 19.63,
+      "avgTools": 18.63,
+      "avgCtxTokens": 267851,
+      "totalDeepSeekUsd": 0.488915,
+      "totalSonnetUsd": 6.507221
+    }
+  },
+  "byCategory": {
+    "multihop": {
+      "playwright": {
+        "n": 10,
+        "pass": 10,
+        "passPct": 100,
+        "timeouts": 0,
+        "avgWallSec": 59.09,
+        "avgTurns": 31.5,
+        "avgTools": 30.5,
+        "avgCtxTokens": 702846,
+        "totalDeepSeekUsd": 0.30537,
+        "totalSonnetUsd": 3.900113
+      },
+      "pgs_v34": {
+        "n": 10,
+        "pass": 10,
+        "passPct": 100,
+        "timeouts": 0,
+        "avgWallSec": 29.86,
+        "avgTurns": 16.5,
+        "avgTools": 15.5,
+        "avgCtxTokens": 278551,
+        "totalDeepSeekUsd": 0.16219,
+        "totalSonnetUsd": 2.107412
+      }
+    },
+    "batch": {
+      "playwright": {
+        "n": 10,
+        "pass": 7,
+        "passPct": 70,
+        "timeouts": 3,
+        "avgWallSec": 75.55,
+        "avgTurns": 22,
+        "avgTools": 34.9,
+        "avgCtxTokens": 477831,
+        "totalDeepSeekUsd": 0.211501,
+        "totalSonnetUsd": 2.730179
+      },
+      "pgs_v34": {
+        "n": 10,
+        "pass": 10,
+        "passPct": 100,
+        "timeouts": 0,
+        "avgWallSec": 30.32,
+        "avgTurns": 22.5,
+        "avgTools": 21.5,
+        "avgCtxTokens": 277449,
+        "totalDeepSeekUsd": 0.17234,
+        "totalSonnetUsd": 2.278603
+      }
+    },
+    "files": {
+      "playwright": {
+        "n": 10,
+        "pass": 9,
+        "passPct": 90,
+        "timeouts": 1,
+        "avgWallSec": 72.13,
+        "avgTurns": 23.5,
+        "avgTools": 28.9,
+        "avgCtxTokens": 618380,
+        "totalDeepSeekUsd": 0.3022,
+        "totalSonnetUsd": 4.233758
+      },
+      "pgs_v34": {
+        "n": 10,
+        "pass": 10,
+        "passPct": 100,
+        "timeouts": 0,
+        "avgWallSec": 32.4,
+        "avgTurns": 19.9,
+        "avgTools": 18.9,
+        "avgCtxTokens": 247554,
+        "totalDeepSeekUsd": 0.154385,
+        "totalSonnetUsd": 2.121206
+      }
+    }
+  },
+  "byTier": {
+    "easy": {
+      "playwright": {
+        "n": 9,
+        "pass": 7,
+        "passPct": 77.8,
+        "timeouts": 2,
+        "avgWallSec": 72.88,
+        "avgTurns": 19.89,
+        "avgTools": 31,
+        "avgCtxTokens": 520132,
+        "totalDeepSeekUsd": 0.225118,
+        "totalSonnetUsd": 2.985137
+      },
+      "pgs_v34": {
+        "n": 9,
+        "pass": 9,
+        "passPct": 100,
+        "timeouts": 0,
+        "avgWallSec": 38.9,
+        "avgTurns": 23.11,
+        "avgTools": 22.11,
+        "avgCtxTokens": 347650,
+        "totalDeepSeekUsd": 0.175699,
+        "totalSonnetUsd": 2.320284
+      }
+    },
+    "medium": {
+      "playwright": {
+        "n": 12,
+        "pass": 11,
+        "passPct": 91.7,
+        "timeouts": 1,
+        "avgWallSec": 69.13,
+        "avgTurns": 29.5,
+        "avgTools": 31,
+        "avgCtxTokens": 666458,
+        "totalDeepSeekUsd": 0.35403,
+        "totalSonnetUsd": 4.723676
+      },
+      "pgs_v34": {
+        "n": 12,
+        "pass": 12,
+        "passPct": 100,
+        "timeouts": 0,
+        "avgWallSec": 20.86,
+        "avgTurns": 14.25,
+        "avgTools": 13.25,
+        "avgCtxTokens": 176187,
+        "totalDeepSeekUsd": 0.142942,
+        "totalSonnetUsd": 1.844149
+      }
+    },
+    "hard": {
+      "playwright": {
+        "n": 9,
+        "pass": 8,
+        "passPct": 88.9,
+        "timeouts": 1,
+        "avgWallSec": 64.68,
+        "avgTurns": 26.33,
+        "avgTools": 32.44,
+        "avgCtxTokens": 590209,
+        "totalDeepSeekUsd": 0.239923,
+        "totalSonnetUsd": 3.155237
+      },
+      "pgs_v34": {
+        "n": 9,
+        "pass": 9,
+        "passPct": 100,
+        "timeouts": 0,
+        "avgWallSec": 36.15,
+        "avgTurns": 23.33,
+        "avgTools": 22.33,
+        "avgCtxTokens": 310272,
+        "totalDeepSeekUsd": 0.170274,
+        "totalSonnetUsd": 2.342788
+      }
+    }
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "harness": "100% Local LLM (Qwen4-35B-A3B-UD-IQ3_XXS @ 32K ctx, $0 API), N=30 unseen portal tasks",
+  "overall": {
+    "playwright": {
+      "n": 30,
+      "pass": 15,
+      "passPct": 50,
+      "contextOverflows": 0,
+      "timeouts": 4,
+      "avgWallSec": 64.86,
+      "avgTurns": 12.97,
+      "avgTools": 12.37,
+      "avgToolTokens": 3130,
+      "avgPromptTokens": 50276
+    },
+    "pgs_v34": {
+      "n": 30,
+      "pass": 28,
+      "passPct": 93.3,
+      "contextOverflows": 0,
+      "timeouts": 2,
+      "avgWallSec": 49.87,
+      "avgTurns": 3.8,
+      "avgTools": 3.93,
+      "avgToolTokens": 3905,
+      "avgPromptTokens": 16060
+    }
+  },
+  "byCategory": {
+    "multihop": {
+      "playwright": {
+        "n": 10,
+        "pass": 10,
+        "passPct": 100,
+        "contextOverflows": 0,
+        "timeouts": 0,
+        "avgWallSec": 43.13,
+        "avgTurns": 11.4,
+        "avgTools": 10.4,
+        "avgToolTokens": 2485,
+        "avgPromptTokens": 39138
+      },
+      "pgs_v34": {
+        "n": 10,
+        "pass": 10,
+        "passPct": 100,
+        "contextOverflows": 0,
+        "timeouts": 0,
+        "avgWallSec": 43.81,
+        "avgTurns": 3.4,
+        "avgTools": 3,
+        "avgToolTokens": 3750,
+        "avgPromptTokens": 16686
+      }
+    },
+    "batch": {
+      "playwright": {
+        "n": 10,
+        "pass": 2,
+        "passPct": 20,
+        "contextOverflows": 0,
+        "timeouts": 0,
+        "avgWallSec": 55.26,
+        "avgTurns": 14.3,
+        "avgTools": 14.1,
+        "avgToolTokens": 3039,
+        "avgPromptTokens": 56392
+      },
+      "pgs_v34": {
+        "n": 10,
+        "pass": 10,
+        "passPct": 100,
+        "contextOverflows": 0,
+        "timeouts": 0,
+        "avgWallSec": 44.95,
+        "avgTurns": 3.5,
+        "avgTools": 3.9,
+        "avgToolTokens": 2674,
+        "avgPromptTokens": 12688
+      }
+    },
+    "files": {
+      "playwright": {
+        "n": 10,
+        "pass": 3,
+        "passPct": 30,
+        "contextOverflows": 0,
+        "timeouts": 4,
+        "avgWallSec": 96.2,
+        "avgTurns": 13.2,
+        "avgTools": 12.6,
+        "avgToolTokens": 3867,
+        "avgPromptTokens": 55298
+      },
+      "pgs_v34": {
+        "n": 10,
+        "pass": 8,
+        "passPct": 80,
+        "contextOverflows": 0,
+        "timeouts": 2,
+        "avgWallSec": 60.85,
+        "avgTurns": 4.5,
+        "avgTools": 4.9,
+        "avgToolTokens": 5291,
+        "avgPromptTokens": 18807
+      }
+    }
+  },
+  "byTier": {
+    "easy": {
+      "playwright": {
+        "n": 9,
+        "pass": 6,
+        "passPct": 66.7,
+        "contextOverflows": 0,
+        "timeouts": 1,
+        "avgWallSec": 61.65,
+        "avgTurns": 10.89,
+        "avgTools": 10.11,
+        "avgToolTokens": 2634,
+        "avgPromptTokens": 38768
+      },
+      "pgs_v34": {
+        "n": 9,
+        "pass": 9,
+        "passPct": 100,
+        "contextOverflows": 0,
+        "timeouts": 0,
+        "avgWallSec": 29.65,
+        "avgTurns": 3.33,
+        "avgTools": 2.67,
+        "avgToolTokens": 1353,
+        "avgPromptTokens": 10257
+      }
+    },
+    "medium": {
+      "playwright": {
+        "n": 12,
+        "pass": 6,
+        "passPct": 50,
+        "contextOverflows": 0,
+        "timeouts": 2,
+        "avgWallSec": 66.62,
+        "avgTurns": 12.5,
+        "avgTools": 11.83,
+        "avgToolTokens": 3043,
+        "avgPromptTokens": 46878
+      },
+      "pgs_v34": {
+        "n": 12,
+        "pass": 11,
+        "passPct": 91.7,
+        "contextOverflows": 0,
+        "timeouts": 1,
+        "avgWallSec": 58.19,
+        "avgTurns": 3.83,
+        "avgTools": 4.25,
+        "avgToolTokens": 5567,
+        "avgPromptTokens": 18315
+      }
+    },
+    "hard": {
+      "playwright": {
+        "n": 9,
+        "pass": 3,
+        "passPct": 33.3,
+        "contextOverflows": 0,
+        "timeouts": 1,
+        "avgWallSec": 65.73,
+        "avgTurns": 15.67,
+        "avgTools": 15.33,
+        "avgToolTokens": 3742,
+        "avgPromptTokens": 66315
+      },
+      "pgs_v34": {
+        "n": 9,
+        "pass": 8,
+        "passPct": 88.9,
+        "contextOverflows": 0,
+        "timeouts": 1,
+        "avgWallSec": 59,
+        "avgTurns": 4.22,
+        "avgTools": 4.78,
+        "avgToolTokens": 4241,
+        "avgPromptTokens": 18857
+      }
+    }
+  }
+}

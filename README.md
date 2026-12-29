@@ -46,31 +46,42 @@
 
 ---
 
-## Real-Browser & MCP Agent Benchmarks (`v3.4-beta`)
+## Real-Browser & MCP Agent Benchmarks (`v3.4-beta`, 310 Tasks)
 
 ### 1. Human Browser Search (Real Chromium WebGPU, Strict Budgets)
 
-| Edition / Hardware | Package ZIP | Speed | Real Chrome Benchmark | Top-1 / Top-5 / Top-10 | Notes |
+| Edition / Hardware | Package ZIP | Speed | Real Chrome Benchmark | Result | Notes |
 |---|---:|---:|---|---:|---|
-| **Turn the Page (`v3.4-beta`, Flagship)** — Mac Apple Silicon | **48.3 MB** | **11.1 ms** (`b4×256`) | **Private Enterprise Portals** (Redmine + Wiki.js, 96 tasks, strict 5s) | 38.5% / **86.5%** / **90.6% (87/96)** | **0 overtime, 0 errors**, avg 92.4 pages/5s (Wiki.js 42/48, Redmine 45/48) |
+| **Turn the Page (`v3.4-beta`, Flagship)** — Mac Apple Silicon | **48.3 MB** | **11.1 ms** (`b4×256`) | **Private Enterprise Portals** (Redmine + Wiki.js, **96 tasks**, strict 5s) | **90.6% Top-10 (87/96)** · **86.5% Top-5 (83/96)** | 0 overtime, 0 errors, avg 92.4 pages/5s (Wiki.js 42/48, Redmine 45/48) |
+| **Turn the Page (`v3.4-beta`, Flagship)** — Mac Apple Silicon | **48.3 MB** | **11.1 ms** (`b4×256`) | **Everyday Public Websites** (26 diverse sites × 4, **104 tasks**, strict 5s) | **76.0% (79/104)** · Docs **81.5% (75/92)** · ZH **100% (8/8)** | 70/79 hits at Top-1, 0 errors; deep civic sites jump 33% → **83.3%** at 15s |
+| **Turn the Page (`v3.4-beta`, Flagship)** — Mac Apple Silicon | **48.3 MB** | **1–2 ms grep** | **Batch Scan (25) + PDF/Office Penetration (25)** (**50 tasks**, Depth 2–6) | **100% (50/50)** | 224-page 6-hop scan in 1.2–1.5s; 60p PDF p.54, shuffled PPTX, Chinese XLSX; **6/6 adversarial decoys blocked** |
 | **Turn the Page (`v3.4-beta`, Flagship)** — 2020 AMD 4500U Laptop (iGPU, no dGPU) | **48.3 MB** | **72 ms** (`b8×64`) | **10 Public Docs Sites** (no Low-Spec mode) | **4/10 (5s, all #1)** · **8/10 (15s, all #1)** | Cold start **2.7–3.2s**; **20.4× faster** than V3.3 (which stalled at 0/10 in 5s) |
-| **Turn the Page (`v3.4-beta`, Flagship)** — Pure CPU WASM (no GPU) | **48.3 MB** | 305 ms (`b4×256`) | **Redmine 2-hop** (48 tasks, strict 5s) | **41.7%** / 68.8% / **70.8% (34/48)** | Usable on 2-hop sites even with WebGPU completely disabled |
-| **Turn the Page Max (`v3.4-beta`, Optional)** — Mac Apple Silicon | 282.0 MB | 144 ms (`b4×256`) | **Private Enterprise Portals** (Redmine + Wiki.js, 96 tasks, strict 5s) | **52.1%** / 85.4% / 86.5% (83/96) | 22-layer `mmBERT-base` for max shallow-site Top-1 precision on fast GPUs |
+| **Turn the Page (`v3.4-beta`, Flagship)** — Pure CPU WASM (no GPU) | **48.3 MB** | 305 ms (`b4×256`) | **Redmine 2-hop** (48 tasks, strict 5s) | **70.8% (34/48)** · Top-1 **41.7%** | Usable on 2-hop sites even with WebGPU completely disabled |
+| **Turn the Page Max (`v3.4-beta`, Optional)** — Mac Apple Silicon | 282.0 MB | 144 ms (`b4×256`) | **Private Enterprise Portals** (96 tasks, strict 5s) | **86.5% (83/96)** · Top-1 **52.1% (50/96)** | 22-layer `mmBERT-base` for max shallow-site Top-1 precision on fast GPUs |
 
-> **Why did the 48.3 MB flagship beat the 282 MB 22-layer edition on 5-second recall (90.6% vs 86.5%)?**  
+> **Why did the 48.3 MB flagship beat the 282 MB 22-layer edition on 5-second intranet recall (90.6% vs 86.5%)?**  
 > Under a strict 5-second budget, 13× faster inference lets the flagship explore **2× more pages** (`92` vs `43`), reaching deep 3-hop pages that slower models never visit — while our V3.4 nonlinear meta scorer filters out navigation/hub noise at high page counts (`+6` Top-5 and `+3` Top-10 over the linear V3.3 meta scorer).
 
-### 2. AI Agent MCP: Turn the Page vs Microsoft `@playwright/mcp` (20 Public Multi-Hop Tasks)
+### 2. AI Agent MCP: Turn the Page `v3.4` vs Microsoft `@playwright/mcp`
+
+#### A. Unseen Multi-Depth Portal + Batch Aggregation + PDF/Office Attachments (**30 Tasks**, 10 Multi-Hop + 10 Batch + 10 Files, Depth 2–6)
+
+| Agent Backend | Engine | **Pass Rate** | **Avg Time** | **Avg Tools** | **Avg Context / Prompt Tokens** | Cost / Notes |
+|---|---|---:|---:|---:|---:|---|
+| **Claude Code (DeepSeek API)** | Microsoft `@playwright/mcp` | 86.7% (26/30, 4 TO) | 68.9 s | 31.4 | 600K *(692K/completed)* | $0.819 DeepSeek ($10.86 Sonnet-4 eq.) |
+| | **🏆 Turn the Page `v3.4` (48 MB)** | **100.0% (30/30, 0 TO)** | **30.9 s (2.23× faster)** | **18.6 (-41%)** | **268K (-55% / -61% completed)** | **$0.489 (-40%)** · Wins all 3 categories & all 3 difficulty tiers |
+| **100% Local `Qwen4-35B-A3B` (Generous 32K ctx, $0 API)** | Microsoft `@playwright/mcp` | 50.0% (15/30) | 64.9 s | 12.4 | 50.3K | Multi-hop 10/10 · **Batch 2/10 (20%)** · **Files 3/10 (30%)** · **Hard 3/9 (33%)** |
+| | **🏆 Turn the Page `v3.4` (48 MB)** | **93.3% (28/30, +43.3 pp!)** | **49.9 s (23% faster)** | **3.9 (3.2× fewer)** | **16.1K (-68.1%!)** | Multi-hop 10/10 · **Batch 10/10 (100%)** · **Files 8/10 (80%)** · **Hard 8/9 (89%)** |
+
+#### B. Public Multi-Hop Docs Lookup (**20 Public Tasks**, `v3.3` baseline)
 
 <p align="center">
   <img src="assets/mcp-benchmark.png" width="760" alt="Turn the Page MCP vs Microsoft Playwright MCP Benchmark">
 </p>
 
 - **Claude Code (DeepSeek API)**: **-54% less cumulative context bloat** (`174.5k → 80.7k` tokens/task), **2.0× fewer LLM turns** (`11.0 → 5.5`), **-55% fewer tool calls**, **-28% faster median** (`16.8s → 12.1s`), and **-29% to -48% lower API cost** (both 20/20 verified pass).
-- **100% Local `Qwen4-35B-A3B` ($0 cloud API, tested at both 8K & 32K ctx)**:
-  - At **8K ctx**: **95% (19/20) vs 85% (17/20)** with **0 context crashes** (Playwright overflowed 8K twice on Cloudflare & TypeScript docs);
-  - At **32K ctx**: **19/20 vs 20/20** with **-26% fewer tool calls** (`3.5 vs 4.7`); Playwright was faster on average when 27 GB GGUF + Chrome WebGPU contended on 24 GB unified memory.
-- Full task list & raw per-task JSON results: [`benchmarks/`](benchmarks/).
+- **100% Local `Qwen4-35B-A3B` (8K vs 32K ctx on public docs)**: At **8K ctx**, **95% (19/20) vs 85% (17/20)** with **0 context crashes** (Playwright overflowed 8K twice); at **32K ctx**, **19/20 vs 20/20** with **-26% fewer tool calls**.
+- Full task lists & raw per-task JSON results for all benchmarks: [`benchmarks/`](benchmarks/).
 
 ---
 

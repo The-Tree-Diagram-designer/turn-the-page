@@ -1,0 +1,92 @@
+{
+  "part1_public_104_5s": {
+    "docs-en": {
+      "n": 36,
+      "hit1": 25,
+      "hit5": 26,
+      "hit10": 26,
+      "pct10": 72.2,
+      "avgAtt": 24.6,
+      "errs": 0
+    },
+    "cli": {
+      "n": 16,
+      "hit1": 9,
+      "hit5": 12,
+      "hit10": 13,
+      "pct10": 81.3,
+      "avgAtt": 22.8,
+      "errs": 0
+    },
+    "frontend": {
+      "n": 12,
+      "hit1": 9,
+      "hit5": 10,
+      "hit10": 11,
+      "pct10": 91.7,
+      "avgAtt": 30.1,
+      "errs": 0
+    },
+    "docs-zh": {
+      "n": 8,
+      "hit1": 8,
+      "hit5": 8,
+      "hit10": 8,
+      "pct10": 100,
+      "avgAtt": 34.6,
+      "errs": 0
+    },
+    "cloud": {
+      "n": 20,
+      "hit1": 15,
+      "hit5": 17,
+      "hit10": 17,
+      "pct10": 85,
+      "avgAtt": 26.1,
+      "errs": 0
+    },
+    "civic-deep": {
+      "n": 12,
+      "hit1": 4,
+      "hit5": 4,
+      "hit10": 4,
+      "pct10": 33.3,
+      "avgAtt": 31,
+      "errs": 0
+    },
+    "all": {
+      "n": 104,
+      "hit1": 70,
+      "hit5": 77,
+      "hit10": 79,
+      "pct10": 76,
+      "avgAtt": 26.8,
+      "errs": 0
+    }
+  },
+  "part2_batch_file_50": {
+    "indexed": 235,
+    "filesIndexed": 12,
+    "filesSkipped": 6,
+    "skipReasons": {
+      "invalid-pdf": 1,
+      "encrypted": 1,
+      "image-only": 1,
+      "active-content": 1,
+      "zip-ratio": 1,
+      "zip-path": 1
+    },
+    "secretAdminHits": 0,
+    "cacheReuseNetReqs": 0,
+    "batch25": {
+      "pass": 25,
+      "total": 25,
+      "medianGrepMs": 2
+    },
+    "files25": {
+      "pass": 25,
+      "total": 25,
+      "medianGrepMs": 1
+    }
+  }
+}
