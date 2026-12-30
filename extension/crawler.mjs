@@ -723,7 +723,10 @@ export async function fetchPage(url, signal, timeoutMs, credentials = 'omit', re
       if (html.length < 30_000 && /Just a moment\.\.\.|Verify you are human|Checking your browser|Making sure you'?re not a bot|anubis_challenge/i.test(html.slice(0, 6144))) {
         return { blockedOrAuth: true, challenge: true }
       }
-      return { address, html, truncated }
+      const cc = response.headers.get('cache-control') ?? ''
+      const xRobots = response.headers.get('x-robots-tag') ?? ''
+      const isPrivateHeader = /\b(?:private|no-store)\b/i.test(cc) || /\bnoindex\b/i.test(xRobots)
+      return { address, html, truncated, isPrivateHeader }
     } catch {
       const left = maxTotalMs - (Date.now() - startedAt)
       if (signal.aborted || attempt >= retries || left < 400) return null
@@ -909,7 +912,7 @@ function recordPage(task, original, response, observePage, signal, deadline, pag
   }
 
   if (page.depth === 0) {
-    if (parsed.noindex) task.isPrivatePage = true
+    if (parsed.noindex || response.isPrivateHeader) task.isPrivatePage = true
     const searchUrlScore = Math.max(4, Math.round(effCw.siteSearchUrlScore * siteSearchFactor))
     if (parsed.siteSearchUrls?.length && !task._disableSiteSearch) {
       task.siteSearchDetected = true

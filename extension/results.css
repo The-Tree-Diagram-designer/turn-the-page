@@ -165,7 +165,19 @@ select {
 }
 .model-progress { width: 100%; height: 6px; margin: 2px 0 8px; accent-color: var(--accent, #2563eb); }
 .model-progress[hidden] { display: none; }
-.banner { display: none; }
+.banner {
+  display: flex; align-items: center; gap: 6px;
+  margin: 4px 0 4px; padding: 3px 9px;
+  border-radius: 6px; border: 1px solid var(--line);
+  background: var(--surface-soft); font-size: .72rem; line-height: 1.35;
+  color: var(--ink-2);
+}
+.banner[hidden] { display: none; }
+.banner a {
+  color: var(--accent); text-decoration: none; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.banner a:hover { text-decoration: underline; }
 .lowspec-tip {
   display: flex;
   flex-wrap: wrap;

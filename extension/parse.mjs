@@ -282,8 +282,10 @@ export function parsePage(html, address, query) {
   const refreshUrl = refreshTarget ? pageUrl(refreshTarget[1] || refreshTarget[2] || refreshTarget[3], base) : null
   if (refreshUrl) add(refreshUrl, u => ({ score: 16, text: u, url: u }), 12, true, refreshUrl)
   const externalScriptCount = root.querySelectorAll('script[src]').length
-  const robotsMeta = root.querySelector('meta[name="robots" i]')?.getAttribute('content') ?? ''
-  const noindex = /\bnoindex\b/i.test(robotsMeta)
+  const robotsMeta = (root.querySelector('meta[name="robots" i]')?.getAttribute('content') ?? '') + ' ' +
+    (root.querySelector('meta[name="googlebot" i]')?.getAttribute('content') ?? '')
+  const ghPrivateMeta = root.querySelector('meta[name="octolytics-dimension-repository_public" i]')?.getAttribute('content') ?? ''
+  const noindex = /\bnoindex\b/i.test(robotsMeta) || /^false$/i.test(ghPrivateMeta.trim())
 
   for (const script of root.querySelectorAll('script[type="application/ld+json"]')) {
     if (script.textContent.length > 150_000) continue

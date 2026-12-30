@@ -567,9 +567,19 @@ function render(force = false) {
 
   let googleUrl = ''
   try {
-    const host = new URL(task.url).hostname
-    if (!isPrivateHost(host) && !task.isPrivatePage) {
-      googleUrl = `https://www.google.com/search?q=${encodeURIComponent(`site:${host} ${task.label}`)}`
+    const u = new URL(task.url)
+    const host = u.hostname
+    const seedChecked = task.pages?.[task.url]?.state === 'done'
+    if (seedChecked && !isPrivateHost(host) && !task.isPrivatePage && String(task.label ?? '').trim()) {
+      let siteScope = host
+      if (/^(?:www\.)?github\.com$/i.test(host)) {
+        const segs = u.pathname.split('/').filter(Boolean)
+        const reserved = new Set(['settings', 'notifications', 'pulls', 'issues', 'explore', 'marketplace', 'sponsors', 'orgs', 'login', 'signup', 'search', 'topics', 'trending'])
+        if (segs.length >= 2 && !reserved.has(segs[0].toLowerCase())) {
+          siteScope = `github.com/${segs[0]}/${segs[1]}`
+        }
+      }
+      googleUrl = `https://www.google.com/search?q=${encodeURIComponent(`site:${siteScope} ${task.label}`)}`
     }
   } catch {
     googleUrl = ''
