@@ -272,7 +272,19 @@ function pack(tokenizer,query,opened,url,units,limit) {
     add({order:-1,off:0,ids:encode(decoded(url))},24)
     const pins=selected.length
     const ws=windows(units.filter(b=>b!==title&&b.kind!=='url'),tokenizer,144,0)
-    const docs=ws.map(w=>docTokens(w.text)),qRaw=tokens(query),q=new Set([...qRaw,...camelSubtokens(query)]),n=ws.length
+    const qRaw=tokens(query),q=new Set([...qRaw,...camelSubtokens(query)]),n=ws.length
+    const qJoined=new Set()
+    for(let i=0;i<qRaw.length-1;i++)if(qRaw[i].length>=2&&qRaw[i+1].length>=2)qJoined.add(qRaw[i]+qRaw[i+1])
+    const docs=ws.map(w=>{
+      const d=docTokens(w.text),extra=[]
+      for(let i=0;i<d.length-1;i++){
+        const joined=d[i]+d[i+1]
+        if(joined.length>=4&&q.has(joined))extra.push(joined)
+      }
+      if(qJoined.size)for(const tok of d)if(qJoined.has(tok))extra.push(tok)
+      return extra.length?d.concat(extra):d
+    })
+    for(const jw of qJoined)q.add(jw)
     const avg=Math.max(1,sum(docs.map(d=>d.length))/Math.max(1,n))
     const df=freq(docs.flatMap(d=>[...new Set(d)]))
     let parent
@@ -340,35 +352,46 @@ export function prepare(state,opened,tokenizer,k=12,history=[0,0,0,0],limit=384)
     const qParts=modelQuery.trim().split(/\s+/u)
     const needCheck=qParts.filter(w=>/^[a-z]{5,24}$/i.test(w)||/^[a-z]{2,12}-[a-z]{2,12}$/i.test(w))
     if(needCheck.length){
-      const rawWords=text=>String(text??'').match(/[A-Za-z0-9]+/g)??[]
-      const siteSeqs=[]
-      for(const p of pages){
-        const seq=rawWords([...p.titles,...p.headings].join(' '))
-        if(seq.length>=2)siteSeqs.push(seq)
-        for(const [,lbl] of p.links){
-          if(lbl){const ls=rawWords(lbl);if(ls.length>=2)siteSeqs.push(ls)}
-        }
-      }
       const splitMap=new Map()
       for(const w of needCheck){
         const lw=lower(w)
+        let pat=''
         if(lw.includes('-')){
           const [a,b]=lw.split('-')
-          outerH: for(const seq of siteSeqs){
-            for(let i=0;i<seq.length-1;i++){
-              if(lower(seq[i])===a&&lower(seq[i+1])===b){splitMap.set(w,seq[i]+' '+seq[i+1]);break outerH}
+          pat=`\\b(${a}\\s+${b})\\b`
+        }else{
+          const alts=[]
+          for(let i=2;i<=lw.length-2;i++)alts.push(`${lw.slice(0,i)}\\s+${lw.slice(i)}`)
+          pat=`\\b(${alts.join('|')})\\b`
+        }
+        const re=new RegExp(pat,'i')
+        let found=''
+        for(const p of pages){
+          const m=re.exec([...p.titles,...p.headings].join(' '))
+          if(m){found=m[1].replace(/\s+/g,' ');break}
+        }
+        if(!found){
+          outerL: for(const p of pages){
+            for(const [,lbl] of p.links){
+              if(!lbl)continue
+              const m=re.exec(lbl)
+              if(m){found=m[1].replace(/\s+/g,' ');break outerL}
             }
           }
-          continue
         }
-        outer: for(const seq of siteSeqs){
-          for(let i=0;i<seq.length-1;i++){
-            const a=lower(seq[i]),b=lower(seq[i+1])
-            if(a.length>=2&&b.length>=2&&a.length+b.length===lw.length&&a+b===lw){
-              splitMap.set(w,seq[i]+' '+seq[i+1]);break outer
+        if(!found){
+          outerP: for(const p of pages){
+            let scanned=0
+            for(const para of p.paragraphs??[]){
+              if(!para)continue
+              const m=re.exec(para)
+              if(m){found=m[1].replace(/\s+/g,' ');break outerP}
+              scanned+=para.length
+              if(scanned>=32000)break
             }
           }
         }
+        if(found)splitMap.set(w,found)
       }
       if(splitMap.size){
         modelQuery=qParts.map(w=>splitMap.get(w)??w).join(' ')

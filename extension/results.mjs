@@ -185,7 +185,10 @@ let controller
 let activeRun = null
 let hasPermission = false
 let runStartedAt = 0
-let isHoveringResults = false
+let isHoveringLink = false
+let hoverPauseTimer = null
+let lastRenderedMatchCount = 0
+let lastRenderedTopRank = -Infinity
 let pendingDeferredRender = false
 
 function currentHostOrigins() {
@@ -456,24 +459,37 @@ function renderMatchFacetBar(groups, groupCounts, total) {
   }
 }
 
-function displayModelScore(page, topRank) {
-  if (Number.isFinite(page.v3?.confidence)) return String(Math.max(1, Math.min(99, Math.round(page.v3.confidence * 100))))
+function computeDisplayCeil(pages) {
+  const first = pages.find(p => p?.v3)
+  if (!first?.v3) return { topRank: -Infinity, ceil: 0, maxScore: 99 }
+  const topRank = pages.reduce((best, p) => (Number.isFinite(p.v3?.rank) ? Math.max(best, p.v3.rank) : best), -Infinity)
+  if (Number.isFinite(first.v3.confidence)) {
+    const c = Math.max(1, Math.min(99, Math.round(first.v3.confidence * 100)))
+    return { topRank, ceil: c, maxScore: c }
+  }
+  const topHasLex = Boolean(first.content?.score > 0)
+  const ceil = topRank >= 4
+    ? Math.min(99, Math.round(78 + 21 * (1 - Math.exp(-topRank / 12))))
+    : topHasLex
+      ? Math.min(94, Math.max(68, Math.round(76 + Math.max(-4, topRank) * 3)))
+      : Math.max(20, Math.min(64, Math.round(50 + topRank * 3)))
+  return { topRank, ceil, maxScore: ceil }
+}
+
+function displayModelScore(page, scale) {
+  if (Number.isFinite(page.v3?.confidence)) {
+    const c = Math.max(1, Math.min(99, Math.round(page.v3.confidence * 100)))
+    return String(Math.min(scale.maxScore, c))
+  }
   const r = Number(page.v3?.rank)
-  if (!Number.isFinite(r)) return '0'
-  const top = Number.isFinite(topRank) ? topRank : r
-  const hasLex = Boolean(page.content?.score > 0)
-  const ceil = top >= 4
-    ? Math.min(99, Math.round(78 + 21 * (1 - Math.exp(-top / 12))))
-    : hasLex
-      ? Math.min(94, Math.max(68, Math.round(76 + Math.max(-4, top) * 3)))
-      : Math.max(20, Math.min(64, Math.round(50 + top * 3)))
-  const gap = Math.max(0, top - r)
-  return String(Math.max(1, Math.min(99, Math.round(ceil * Math.exp(-gap / 14)))))
+  if (!Number.isFinite(r) || !Number.isFinite(scale.topRank)) return '0'
+  const gap = Math.max(0, scale.topRank - r)
+  return String(Math.max(1, Math.min(scale.maxScore, Math.round(scale.ceil * Math.exp(-gap / 14)))))
 }
 
 function renderSection(section, pages, showGroupTag = false, keepVisible = false) {
   section.hidden = !pages.length && !keepVisible
-  const topV3Rank = pages.reduce((best, p) => (Number.isFinite(p.v3?.rank) ? Math.max(best, p.v3.rank) : best), -Infinity)
+  const displayScale = computeDisplayCeil(pages)
   section.querySelector('ol').replaceChildren(...pages.map(page => {
     const item = document.createElement('li')
     if (page.tier === 'answer') item.className = 'is-answer'
@@ -521,7 +537,7 @@ function renderSection(section, pages, showGroupTag = false, keepVisible = false
       ? t('tierAnswer')
       : page.tier === 'candidate' ? t('tierCandidate') : t('tierLead')
     meta.append(page.v3
-      ? t('metaModel', { score: displayModelScore(page, topV3Rank), depth: page.depth, tier: tierLabel })
+      ? t('metaModel', { score: displayModelScore(page, displayScale), depth: page.depth, tier: tierLabel })
       : t('metaRule', { score: page.score, depth: page.depth, tier: tierLabel }))
     const sourceUrl = page.source?.url ?? page.parent
     if (sourceUrl) meta.append(t('metaSource'), link(sourceUrl))
@@ -570,14 +586,17 @@ function render(force = false) {
   duration.disabled = Boolean(controller)
   if (task.status === 'paused') start.textContent = t('resumeBtn')
 
-  const inWarmup = Boolean(controller) && (Date.now() - runStartedAt < 1200) && task.attempts < 8
+  const { answers, candidates, leads: leadMatches, excluded, matches:contentMatches } = partitionTiers(ranked)
+  const incomingTopRank = contentMatches.reduce((best, p) => (Number.isFinite(p.v3?.rank) ? Math.max(best, p.v3.rank) : best), -Infinity)
+  const strongBreakthrough = incomingTopRank >= 1.5 && lastRenderedTopRank < 1.5
+  const inWarmup = Boolean(controller) && (Date.now() - runStartedAt < 400) && task.attempts < 3 && !strongBreakthrough
+  const hoverPaused = Boolean(controller) && isHoveringLink && lastRenderedMatchCount >= 5 && !strongBreakthrough
   const message = hasPermission
     ? (task.status === 'timeBudget' && !task.attempts ? t('statusTimeBudgetEmpty') : statusText(task.status))
     : statusText('permission')
   const backendHint = (task.useSemantic ?? true) && getSemanticBackend() ? ` · ${getSemanticBackend()}` : ''
   const shellHint = task.seedIsJsShell ? t('hintJsShell') : ''
-  const hoverHint = isHoveringResults && pendingDeferredRender ? t('hintHoverPaused') : ''
-  const { answers, candidates, leads: leadMatches, excluded, matches:contentMatches } = partitionTiers(ranked)
+  const hoverHint = hoverPaused && pendingDeferredRender ? t('hintHoverPaused') : ''
   const certainty = certaintyOf(contentMatches)
   const certaintyText = certainty === 'reported' ? t('hintReported') : certainty === 'calibrated' ? t('hintCalibrated') : ''
   const reported = reportProgress({ matches: answers.map(p => ({ ...p, confidence: p.v3?.confidence })) }, task.notified, 0)
@@ -587,7 +606,7 @@ function render(force = false) {
     : ''
   const excludedPart = excluded.length ? t('statsExcluded', { n: excluded.length }) : ''
   progress.textContent = t('statsLine', {
-    prefix: `${message}${backendHint}${certaintyText}${fallbackHint}${shellHint}`,
+    prefix: `${message}${hoverHint}${backendHint}${certaintyText}${fallbackHint}${shellHint}`,
     attempts: task.attempts,
     depth: reached,
     skipped,
@@ -595,15 +614,25 @@ function render(force = false) {
     candidates: candidates.length,
     leads: leadMatches.length,
     excludedPart,
-    hover: hoverHint,
+    hover: '',
   })
   progress.title = progress.textContent
   googleBanner.hidden = !googleUrl
 
-  if (!force && (inWarmup || isHoveringResults)) {
+  if (!force && (inWarmup || hoverPaused)) {
     pendingDeferredRender = true
+    if (hoverPaused && !hoverPauseTimer) {
+      hoverPauseTimer = setTimeout(() => {
+        hoverPauseTimer = null
+        if (pendingDeferredRender) {
+          isHoveringLink = false
+          render(true)
+        }
+      }, 1200)
+    }
     return
   }
+  if (hoverPauseTimer) { clearTimeout(hoverPauseTimer); hoverPauseTimer = null }
   pendingDeferredRender = false
   if (selectedMatchTaskId !== task.id) {
     selectedMatchTaskId = task.id
@@ -699,20 +728,31 @@ function render(force = false) {
     : baseMatches.filter(p => selectedMatchGroups.has(p.groupKey || '/'))
   const keepMatchesVisible = Boolean(allRelevant.length || contentMatches.length) &&
     (selectedMatchGroups.size > 0 || selectedMatchType !== 'all')
-  renderSection(matches, visibleMatches.slice(0, maxShown), matchGroups.length >= 2 && selectedMatchGroups.size !== 1, keepMatchesVisible)
+  const shownMatches = visibleMatches.slice(0, maxShown)
+  lastRenderedMatchCount = shownMatches.length
+  lastRenderedTopRank = shownMatches.reduce((best, p) => (Number.isFinite(p.v3?.rank) ? Math.max(best, p.v3.rank) : best), -Infinity)
+  renderSection(matches, shownMatches, matchGroups.length >= 2 && selectedMatchGroups.size !== 1, keepMatchesVisible)
   const shownLeads = leadMatches.slice(0, Math.min(8, Number(resultLimit.value)))
   renderSection(leads, shownLeads)
   if (leadsWrap) leadsWrap.hidden = !shownLeads.length
   if (leadsSummary) leadsSummary.textContent = t('leadsCount', { n: shownLeads.length })
 }
 
-for (const section of [matches, leads]) {
-  section.addEventListener('mouseenter', () => { isHoveringResults = true })
-  section.addEventListener('mouseleave', () => {
-    isHoveringResults = false
-    if (pendingDeferredRender) render(true)
-  })
+function releaseHoverPause() {
+  isHoveringLink = false
+  if (hoverPauseTimer) { clearTimeout(hoverPauseTimer); hoverPauseTimer = null }
+  if (pendingDeferredRender) render(true)
 }
+
+for (const section of [matches, leads]) {
+  section.addEventListener('pointermove', event => {
+    const onLink = Boolean(event.target?.closest?.('li > a'))
+    if (onLink) isHoveringLink = true
+    else if (isHoveringLink) releaseHoverPause()
+  }, { passive: true })
+  section.addEventListener('mouseleave', releaseHoverPause)
+}
+window.addEventListener('wheel', () => { if (isHoveringLink) releaseHoverPause() }, { passive: true })
 
 function report(error) {
   progress.textContent = t('errCannotContinue', { msg: error.message })
