@@ -604,13 +604,15 @@ export function parsePage(html, address, query) {
   ].filter(Boolean).join(' — ').slice(0, 480)
 
   const isJsShell = links.size < 5 && allParagraphs.length < 3 && externalScriptCount >= 1
-  const hasPasswordInput = Boolean(root.querySelector('input[type="password" i]'))
+  const hasPasswordForm = Boolean(root.querySelector('form input[type="password" i]'))
+  const hasCodeSample = Boolean(contentRoot.querySelector('pre, code'))
   const titleHeadText = [...uniqueTitles, ...headings.slice(0, 2)].join(' ')
-  const isSoft404 = totalTextLen < 900 &&
-    /\b(?:404|page\s+not\s+found|not\s+found|doesn'?t\s+exist|cannot\s+be\s+found)\b|(?:找不到页面|页面不存在|网页不存在|404\s*错误)/i.test(titleHeadText) &&
-    !/(?:status\s+codes?|http\s+reference|documentation|guide|tutorial)/i.test(titleHeadText)
-  const isSoftLogin = hasPasswordInput && totalTextLen < 1500 &&
-    /\b(?:sign\s*in|log\s*in|sso|single\s+sign[- ]on|authenticate|authentication)\b|(?:登录|登陆|统一身份认证)/i.test(titleHeadText + ' ' + allParagraphs.slice(0, 3).join(' '))
+  const bodySample = allParagraphs.slice(0, 4).join(' ')
+  const isGuideOrDemoTitle = /(?:status\s+codes?|http\s+reference|documentation|docs|guide|tutorial|recovery|handling|troubleshoot|example|demo|playground|component|field\s+demo|how\s+to|route|handler|middleware|教程|示例|演示|指南)/i.test(titleHeadText)
+  const isSoft404 = totalTextLen < 700 && !hasCodeSample && !isGuideOrDemoTitle &&
+    /\b(?:404\s*(?:error|not\s+found|page\s+not\s+found|-\s*page\s+not\s+found)|error\s*404|page\s+not\s+found|file\s+not\s+found|cannot\s+be\s+found|does\s+not\s+exist|doesn'?t\s+exist|nothing\s+(?:was\s+)?found)\b|(?:找不到页面|页面不存在|网页不存在|404\s*错误)/i.test(titleHeadText + ' ' + bodySample)
+  const isSoftLogin = hasPasswordForm && totalTextLen < 900 && !hasCodeSample && !isGuideOrDemoTitle &&
+    /\b(?:sign\s*in\s+to|log\s*in\s+to|please\s+(?:sign|log)\s*in|enter\s+your\s+password|forgot\s+(?:your\s+)?password|single\s+sign[- ]on|sso\b|username\s+and\s+password|account\s+login|member\s+login)\b|(?:请先登录|统一身份认证|账号登录|忘记密码|请输入密码)/i.test(titleHeadText + ' ' + bodySample)
 
   return {
     titles,

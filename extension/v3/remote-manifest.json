@@ -1,17 +1,17 @@
 {
-  "version": "v3.4-beta-litev2-20261229",
-  "totalBytes": 38226352,
+  "version": "v0.7.0-litev21-20261229",
+  "totalBytes": 38227537,
   "mirrors": [
     "https://huggingface.co/The-Tree-Diagram-designer/turn-the-page/resolve/main/lite-v2-v34/"
   ],
   "files": {
     "embedding.bin": {
       "size": 12633984,
-      "sha256": "f8cfbb8cacea03a7078548493d74d7b72b4f9a93148e4e4f39c6af2c920568dc"
+      "sha256": "5b8940063387bc0bbcf908432725898774fe7d63bda0cba2eea3475a13402b24"
     },
     "encoder.onnx": {
-      "size": 15567811,
-      "sha256": "2edff1aa60916ab80c73d14edb9c91b36dc731f4421999e1af3a9f653179f5b7"
+      "size": 15568996,
+      "sha256": "31bb56708914d175b69beff742f1d387e8387fa4d28b14ea8f99248cfe8c1da7"
     },
     "exploration.onnx": {
       "size": 40564,
@@ -39,7 +39,7 @@
     },
     "scales.bin": {
       "size": 131604,
-      "sha256": "bf5e122677baceeeda9745c8ef17bf62418700aa310a4e9969b656f6ab433ef1"
+      "sha256": "1e9c780c6b348837c8e0f65e4986bdc97c65648534e6745a9b6537150461fbb2"
     },
     "scheduler.onnx": {
       "size": 7213807,

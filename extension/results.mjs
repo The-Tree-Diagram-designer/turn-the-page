@@ -432,7 +432,7 @@ function renderMatchFacetBar(groups, groupCounts, total) {
     render(true)
   }
   matchGroupsBar.append(makeFacetPill('group', 'all', t('tabAll'), total, selectedMatchGroups.size === 0, '', key => pick(key, '')))
-  const shouldCollapse = !matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS + 1
+  const shouldCollapse = !matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS
   const visibleGroups = shouldCollapse ? nonEmpty.slice(0, MAX_COLLAPSED_GROUPS) : nonEmpty
   if (shouldCollapse && selectedMatchGroups.size > 0) {
     for (const selKey of selectedMatchGroups) {
@@ -446,7 +446,7 @@ function renderMatchFacetBar(groups, groupCounts, total) {
     matchGroupsBar.append(makeFacetPill('group', g.key, g.label, groupCounts.get(g.key) || 0, selectedMatchGroups.has(g.key), g.key, key => pick(key, g.label)))
   }
   const hiddenCount = nonEmpty.length - visibleGroups.length
-  if (hiddenCount > 0 || (matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS + 1)) {
+  if (hiddenCount > 0 || (matchGroupsExpanded && nonEmpty.length > MAX_COLLAPSED_GROUPS)) {
     const more = document.createElement('button')
     more.type = 'button'
     more.className = 'facet-pill facet-more'
@@ -767,7 +767,7 @@ async function run(timeBudget = 0) {
   const deadline = continuous ? Infinity : runStartedAt + timeBudget - Math.min(165, Math.floor(timeBudget / 10))
   const packagedV3 = true
   const intentV3 = packagedV3 && (!task.attempts || task.neuralState) && task.useSemantic !== false
-  let semanticEnabled = !intentV3 && (task.useSemantic ?? true)
+  let semanticEnabled = !packagedV3 && !intentV3 && (task.useSemantic ?? true)
   if (semanticEnabled) {
     try {
       const ready = ensureSemanticReady(msg => { if (controller) progress.textContent = msg }).then(() => true)

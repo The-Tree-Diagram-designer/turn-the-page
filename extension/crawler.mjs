@@ -4,6 +4,7 @@ import { pageUrl, parsePage } from './parse.mjs'
 import { QUERY_PROBE_META } from './query-intent-weights.mjs'
 import { analyzeUrlShape, classifyQueryIntent, isSameSiteHost, normalize, scoreContent, scoreSource, scoreUrl, tokenize, urlCoverage } from './ranking.mjs'
 import { documentKind, classifyLinkResource, isInteractiveUrl, isUtilityPath, normalizeTargetTypes } from './resource-types.mjs'
+import { openRedirects } from './site-redirects.mjs'
 import { saveTask } from './storage.mjs'
 import { crawlModulation, crawlWeights, extractModulationGates, resolveModulatedWeights } from './weights.mjs'
 import { CRAWL_TREES_ENABLED, crawlTreeCorrection } from './crawl-trees.mjs'
@@ -28,7 +29,9 @@ const TRAILING_SEMVER_RE = /\/\d+\.\d+\.\d+(?:\/)?$/
 const VERSION_SUBDOMAIN_RE = /^(?:v\d+(?:\.\d+)?|main|next|canary|nightly|beta)\./i
 const CURRENT_DOC_RE = /\/(?:current|latest|stable)(?:\/|$)/i
 const NUMERIC_DOC_VER_RE = /\/docs\/(?:\d+(?:\.\d+)?|devel|nightly|next|beta)(?:\/|$)/i
-const NON_STABLE_PATH_RE = /\/(?:nightly|canary|beta|devel|alpha)(?:\/|$)/i
+const NON_STABLE_PATH_RE = /\/(?:nightly|canary|devel)(?:\/|$)/i
+const BETA_ALPHA_PATH_RE = /\/(?:beta|alpha)(?:\/|$)/i
+const VERSIONED_DOC_SEED_RE = /\/(?:current|latest|stable|v\d+(?:\.\d+)?)(?:\/|$)/i
 const SEMVER_SEG_RE = /\/v\d+\.\d+\.\d+(?:\/|$)/i
 const QUERY_VERSION_RE = /\b(?:v?\d+\.\d+|node\s*\d+|version\s*\d+|beta|nightly|canary|devel|alpha)\b/i
 
@@ -88,6 +91,7 @@ export function isLegacyDocVersion(candUrl, seedUrl, query = '') {
     if (SEMVER_SEG_RE.test(cp) && !SEMVER_SEG_RE.test(sp)) return true
     if (LEGACY_NODE_VER_RE.test(cp) && !LEGACY_NODE_VER_RE.test(sp)) return true
     if (NON_STABLE_PATH_RE.test(cp) && !NON_STABLE_PATH_RE.test(sp)) return true
+    if (BETA_ALPHA_PATH_RE.test(cp) && !BETA_ALPHA_PATH_RE.test(sp) && VERSIONED_DOC_SEED_RE.test(sp)) return true
     if (TRAILING_SEMVER_RE.test(cp) && !TRAILING_SEMVER_RE.test(sp)) return true
     return false
   } catch {
@@ -98,6 +102,13 @@ export function isLegacyDocVersion(candUrl, seedUrl, query = '') {
 const CONTENT_SUBDOMAIN_SET = new Set(['wiki', 'docs', 'doc', 'guide', 'book', 'learn', 'help', 'kb', 'support'])
 const SIBLING_APP_SUBDOMAIN_SET = new Set(['packages', 'bugs', 'bugzilla', 'forums', 'forum', 'lists', 'git', 'gitlab', 'status', 'shop', 'store', 'careers', 'jobs', 'community', 'discuss', 'mail', 'issues', 'blog'])
 const WIKI_META_NS_RE = /\/(?:wiki|title)\/(?:talk|user|user_talk|wikipedia|wikipedia_talk|special|template|template_talk|module|mediawiki|draft|help_talk|category_talk|file_talk|特別|特殊|利用者|ノート|テンプレート|讨论|討論|用户|用戶|模板|spezial|spécial|especial|служебная|특수|토론|사용자):/iu
+
+const ACADEMIC_NON_CONTENT_SUBDOMAIN_SET = new Set([
+  'canvas', 'lms', 'mail', 'webmail', 'login', 'sso', 'auth', 'idp',
+  'alumni', 'giving', 'donate', 'athletics', 'sports', 'news', 'events',
+  'jobs', 'hr', 'careers', 'apply', 'admissions', 'shop', 'store',
+  'directory', 'map', 'parking', 'dining', 'housing', 'portal', 'my',
+])
 
 export function isVendorMarketingHost(candHost, seedHost, query = '') {
   if (!candHost || !seedHost) return false
@@ -110,9 +121,16 @@ export function isVendorMarketingHost(candHost, seedHost, query = '') {
   const cParts = chClean.split('.').filter(Boolean)
   const isAcademic = /\.(?:edu|ac\.[a-z]{2}|edu\.[a-z]{2})$/i.test(shClean)
   const minSubParts = /\.(?:co|com|org|net|gov|edu|ac)\.[a-z]{2}$/i.test(shClean) ? 4 : 3
-  // 1. Academic department/course subdomain (e.g. missing.csail.mit.edu, cs.cmu.edu) must not drift to sibling campus subdomains or university apex.
+  // 1. Academic department/course subdomain (e.g. missing.csail.mit.edu, cs.cmu.edu): allow legitimate
+  // academic content subdomains (catalog.*, courses.*, docs.*, wiki.*, library.*) and child subdomains,
+  // while blocking unrelated campus admin/portal/marketing subdomains and the bare university apex.
   if (isAcademic && sParts.length >= minSubParts) {
-    if (!chClean.endsWith('.' + shClean)) return true
+    if (!chClean.endsWith('.' + shClean)) {
+      if (cParts.length < minSubParts) return true
+      if (ACADEMIC_NON_CONTENT_SUBDOMAIN_SET.has(cParts[0])) {
+        if (!query || !query.toLowerCase().includes(cParts[0])) return true
+      }
+    }
   }
   // 2. Dedicated content subdomain (e.g. wiki.gentoo.org, docs.foo.com) must not drift to unrelated sibling app subdomains (packages.*, bugs.*, forums.*, blog.*).
   if (sParts.length >= minSubParts && cParts.length >= minSubParts && CONTENT_SUBDOMAIN_SET.has(sParts[0]) && SIBLING_APP_SUBDOMAIN_SET.has(cParts[0])) {
@@ -177,13 +195,27 @@ export function isInfiniteCrawlTrap(candUrl, parentUrl, seedUrl, query = '', tas
     if (!QUERY_DATE_OR_CAL_RE.test(query) && CALENDAR_MONTH_RE.test(cu.pathname)) {
       if (parentUrl && CALENDAR_MONTH_RE.test(new URL(parentUrl).pathname)) return true
     }
-    // 2. Deep pagination trap (page >= 4 when seed had no pagination and query doesn't cite that page)
-    const seedHasPage = Boolean(su && (su.searchParams.has('page') || su.searchParams.has('paged') || su.searchParams.has('p') || /\/page\/\d+(?:\/|$)/i.test(su.pathname)))
-    const pageParam = cu.searchParams.get('page') ?? cu.searchParams.get('paged') ?? cu.searchParams.get('p')
+    // 2. Deep pagination trap: NEVER treat ?p=123 (WordPress post ID) as pagination.
+    // Allow direct links from non-paginated pages to normal pages like ?page=4; only block
+    // chained pagination (?page=k -> ?page=k+1 on the same path when page >= 4) or extreme depth (page >= 10).
+    const readPageParam = u => u.searchParams.get('page') ?? u.searchParams.get('paged') ?? u.searchParams.get('pg') ?? u.searchParams.get('pageNum')
+    const seedHasPage = Boolean(su && (readPageParam(su) != null || /\/page\/\d+(?:\/|$)/i.test(su.pathname)))
+    const pageParam = readPageParam(cu)
     const pathPageMatch = cu.pathname.match(/\/page\/(\d+)(?:\/|$)/i)
     const pageNum = Number(pageParam ?? pathPageMatch?.[1] ?? 0)
-    if (!seedHasPage && Number.isInteger(pageNum) && pageNum >= 4 && !String(query).includes(String(pageNum))) {
-      return true
+    const queryMentionsPage = Number.isInteger(pageNum) && pageNum > 0 &&
+      new RegExp(`(?:^|[^0-9a-z])(?:page\\s*)?${pageNum}(?:$|[^0-9a-z])`, 'i').test(String(query))
+    if (!seedHasPage && Number.isInteger(pageNum) && pageNum >= 4 && !queryMentionsPage) {
+      let chainedSamePath = false
+      if (parentUrl) {
+        try {
+          const pu = new URL(parentUrl)
+          const parentHasPage = readPageParam(pu) != null || /\/page\/\d+(?:\/|$)/i.test(pu.pathname)
+          const normBase = p => p.replace(/\/page\/\d+\/?$/i, '').replace(/\/+$/, '') || '/'
+          chainedSamePath = parentHasPage && pu.origin === cu.origin && normBase(pu.pathname) === normBase(cu.pathname)
+        } catch {}
+      }
+      if (chainedSamePath || pageNum >= 10) return true
     }
     // 3. Faceted sort/order permutation trap (e.g. ?sort=asc&page=2 / ?sort=desc&page=1)
     const hasSort = SORT_PARAM_KEYS.some(k => cu.searchParams.has(k))
@@ -910,6 +942,64 @@ function recordPage(task, original, response, observePage, signal, deadline, pag
   }
 }
 
+async function fetchPageGuarded(url, signal, timeoutMs, credentials = 'omit', retries = 2, allowance = null, onRateLimit = null, { redirects = null, seedOrigin = '', seedHost = '', allowCrossSite = false } = {}) {
+  const startedAt = Date.now()
+  const maxTotalMs = Math.max(1, timeoutMs)
+  const checkAllowedFinal = res => {
+    if (!res || res.blockedOrAuth || !res.address) return res
+    if (!allowCrossSite && seedHost) {
+      try {
+        if (!isSameSiteHost(new URL(res.address).hostname, seedHost)) return null
+      } catch {
+        return null
+      }
+    }
+    return res
+  }
+  // Enforce hop-by-hop origin verification whenever credentials='include' so a same-origin
+  // 301/302/307/308 redirect can NEVER silently send cookies to a different origin or expand
+  // search scope into an unrelated authenticated site.
+  if (credentials === 'include' && redirects) {
+    let curUrl = url
+    const visited = new Set([curUrl])
+    const authPathRe = /\/(?:login|signin|sign-in|sso|oauth|auth)(?:\/|$)/i
+    const deadRedirectRe = /\/(?:launch|external_tools)(?:\/|$)/i
+    for (let hop = 0; hop <= 5; hop++) {
+      const rem = maxTotalMs - (Date.now() - startedAt)
+      if (signal.aborted || rem <= 0) return null
+      const res = await redirects.request(curUrl, () =>
+        fetchPage(curUrl, signal, rem, 'include', retries, allowance, onRateLimit, true))
+      if (!res?.redirect) return checkAllowedFinal(res)
+      if (!res.location) return null
+      const nextUrl = pageUrl(res.location, curUrl)
+      if (!nextUrl || visited.has(nextUrl)) return null
+      visited.add(nextUrl)
+      if (authPathRe.test(nextUrl) && !authPathRe.test(curUrl)) return { blockedOrAuth: true, challenge: false }
+      if (deadRedirectRe.test(nextUrl) && !deadRedirectRe.test(curUrl)) return null
+      let nextOrigin = '', nextHost = '', curOrigin = ''
+      try {
+        const nu = new URL(nextUrl)
+        nextOrigin = nu.origin
+        nextHost = nu.hostname
+        curOrigin = new URL(curUrl).origin
+      } catch {
+        return null
+      }
+      if (nextOrigin === curOrigin && (!seedOrigin || nextOrigin === seedOrigin)) {
+        curUrl = nextUrl
+        continue
+      }
+      // Cross-origin redirect: NEVER send credentials. Drop completely if cross-site is disallowed.
+      if (!allowCrossSite && seedHost && !isSameSiteHost(nextHost, seedHost)) return null
+      const remAfter = maxTotalMs - (Date.now() - startedAt)
+      if (signal.aborted || remAfter <= 0) return null
+      return checkAllowedFinal(await fetchPage(nextUrl, signal, remAfter, 'omit', retries, allowance, onRateLimit, false))
+    }
+    return null
+  }
+  return checkAllowedFinal(await fetchPage(url, signal, maxTotalMs, credentials, retries, allowance, onRateLimit, false))
+}
+
 export async function readPageContent(rawUrl, {
   includeCredentials = true,
   timeoutMs = 6_000,
@@ -918,7 +1008,23 @@ export async function readPageContent(rawUrl, {
 } = {}) {
   const url = pageUrl(rawUrl)
   if (!url) return { ok: false, error: 'Invalid http/https URL' }
-  const response = await fetchPage(url, signal, timeoutMs, includeCredentials ? 'include' : 'omit')
+  let origin = '', host = ''
+  try {
+    const u = new URL(url)
+    origin = u.origin
+    host = u.hostname
+  } catch {}
+  const canGuard = includeCredentials && origin && typeof chrome !== 'undefined' && typeof chrome.runtime?.connect === 'function'
+  const redirects = canGuard ? await openRedirects(origin, signal).catch(() => null) : null
+  let response
+  try {
+    response = await fetchPageGuarded(
+      url, signal, timeoutMs, includeCredentials ? 'include' : 'omit', 2, null, null,
+      { redirects, seedOrigin: origin, seedHost: host, allowCrossSite: false },
+    )
+  } finally {
+    redirects?.close()
+  }
   if (!response) return { ok: false, blocked: false, url, error: 'Failed to fetch HTML page or non-HTML content' }
   if (response.blockedOrAuth) return { ok: false, blocked: true, url, error: 'Blocked or requires login/auth' }
 
@@ -1191,7 +1297,7 @@ export async function crawl(task, signal, update, {
   neural = null,
   selectedUrls = null,
   stepMode = false,
-  allowSiteSearch = true,
+  allowSiteSearch = false,
   allowCrossSite = task.allowCrossSite ?? false,
 } = {}) {
   task.allowCrossSite = Boolean(allowCrossSite)
@@ -1434,6 +1540,10 @@ export async function crawl(task, signal, update, {
     }
   }
 
+  const canGuardRedirects = includeCredentials && seedOrigin &&
+    typeof chrome !== 'undefined' && typeof chrome.runtime?.connect === 'function'
+  const redirects = canGuardRedirects ? await openRedirects(seedOrigin, networkSignal).catch(() => null) : null
+  try {
   // Step 0: If caller injected live rendered DOM from the active tab, consume it immediately at 0ms.
   const initialSeedPage = task.pages[task.url]
   if (seedHtml && initialSeedPage?.state === 'queued') {
@@ -1566,9 +1676,9 @@ export async function crawl(task, signal, update, {
         if (active >= hostLimit) continue
         perHost.set(host, active + 1)
         task.attempts++
-        const creds = includeCredentials && isSameSiteHost(host, seedHost) ? 'include' : 'omit'
+        const creds = includeCredentials && seedOrigin && new URL(page.url).origin === seedOrigin ? 'include' : 'omit'
         const dispatched = performance.now()
-        inFlight.set(page.url, fetchPage(page.url, networkSignal, Math.min(fetchTimeoutMs, Math.max(1, deadline - Date.now())), creds, 2, allowance, () => onHostRateLimit(host))
+        inFlight.set(page.url, fetchPageGuarded(page.url, networkSignal, Math.min(fetchTimeoutMs, Math.max(1, deadline - Date.now())), creds, 2, allowance, () => onHostRateLimit(host), { redirects, seedOrigin, seedHost, allowCrossSite: Boolean(task.allowCrossSite) })
           .then(response => {
             if (stepMode) {
               const samples = task.timing ??= []
@@ -1689,4 +1799,7 @@ export async function crawl(task, signal, update, {
   if(neural)task.neuralState=neural.snapshot?.([...Object.values(task.pages)].filter(p=>p.state==="queued").map(p=>p.url))
   await saveTask(task)
   update()
+  } finally {
+    redirects?.close()
+  }
 }

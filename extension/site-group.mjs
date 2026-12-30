@@ -31,8 +31,11 @@ export function sectionKey(url, scopePrefix = '/') {
   }
   const scopeSegs = splitSegments(scopePrefix)
   const urlSegs = splitSegments(u.pathname)
-  const rel = urlSegs.slice(scopeSegs.length)
-  const base = scopeSegs.length ? '/' + scopeSegs.join('/') : ''
+  const underScope = scopeSegs.length > 0 &&
+    urlSegs.length >= scopeSegs.length &&
+    scopeSegs.every((seg, i) => urlSegs[i] === seg)
+  const rel = underScope ? urlSegs.slice(scopeSegs.length) : urlSegs
+  const base = underScope ? '/' + scopeSegs.join('/') : ''
   if (!rel.length) return base || '/'
   if (rel.length >= 2 && CONTAINER_SEGMENTS.has(rel[0].toLowerCase())) {
     return `${base}/${rel[0]}/${rel[1]}`

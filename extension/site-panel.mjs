@@ -133,7 +133,7 @@ export function mountScan(drawer,auth) {
       groupBar.classList.toggle('is-expanded', groupsExpanded)
       if (!groupBar.hidden) {
         groupBar.append(makePill('group', 'all', t('tabAll'), afterType.length, selectedGroups.size===0))
-        const shouldCollapse=!groupsExpanded && nonEmpty.length>MAX_COLLAPSED+1
+        const shouldCollapse=!groupsExpanded && nonEmpty.length>MAX_COLLAPSED
         const shown=shouldCollapse ? nonEmpty.slice(0, MAX_COLLAPSED) : nonEmpty
         if (shouldCollapse && selectedGroups.size>0) {
           for (const selKey of selectedGroups) {
@@ -147,7 +147,7 @@ export function mountScan(drawer,auth) {
           groupBar.append(makePill('group', g.key, g.label, groupCounts.get(g.key)||0, selectedGroups.has(g.key), g.key))
         }
         const hiddenCount=nonEmpty.length-shown.length
-        if (hiddenCount>0 || (groupsExpanded && nonEmpty.length>MAX_COLLAPSED+1)) {
+        if (hiddenCount>0 || (groupsExpanded && nonEmpty.length>MAX_COLLAPSED)) {
           const more=document.createElement('button')
           more.type='button'
           more.className='facet-pill facet-more'

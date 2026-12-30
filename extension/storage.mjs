@@ -44,14 +44,64 @@ export async function listTasks(limit = 30) {
   })
 }
 
+const MAX_STORED_TASKS = 40
+const MAX_TASK_AGE_MS = 14 * 24 * 60 * 60 * 1000
+const knownSavedIds = new Set()
+
+function pruneOldTasks(db) {
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction('tasks', 'readwrite')
+      const store = tx.objectStore('tasks')
+      const req = store.getAll()
+      req.onsuccess = () => {
+        const now = Date.now()
+        const rows = (req.result ?? [])
+          .map(t => ({ id: t.id, updatedAt: t.updatedAt ?? t.createdAt ?? 0 }))
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+        const toDelete = []
+        rows.forEach((row, idx) => {
+          if (idx >= MAX_STORED_TASKS || (idx >= 20 && now - row.updatedAt > MAX_TASK_AGE_MS)) {
+            toDelete.push(row.id)
+          }
+        })
+        for (const id of toDelete) {
+          store.delete(id)
+          knownSavedIds.delete(id)
+        }
+      }
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => resolve()
+      tx.onabort = () => resolve()
+    } catch {
+      resolve()
+    }
+  })
+}
+
+export async function clearTasks() {
+  const db = await database
+  if (!db) return
+  knownSavedIds.clear()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('tasks', 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+    tx.objectStore('tasks').clear()
+  })
+}
+
 export async function saveTask(task) {
   const db = await database
   if (!db) return
   const record = { ...task, updatedAt: Date.now() }
-  return new Promise((resolve, reject) => {
+  const isNew = !knownSavedIds.has(record.id)
+  knownSavedIds.add(record.id)
+  await new Promise((resolve, reject) => {
     const transaction = db.transaction('tasks', 'readwrite')
     transaction.oncomplete = () => resolve()
     transaction.onabort = () => reject(transaction.error)
     transaction.objectStore('tasks').put(record)
   })
+  if (isNew) void pruneOldTasks(db)
 }

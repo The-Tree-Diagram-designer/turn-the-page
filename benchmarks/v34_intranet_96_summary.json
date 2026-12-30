@@ -1,0 +1,67 @@
+{
+  "name": "frozen_v070_final",
+  "provider": "webgpu",
+  "budgetMs": 5000,
+  "encoderBench": {
+    "provider": "webgpu",
+    "vocabRows": 32901,
+    "dim": 384,
+    "b4_128": {
+      "medianMs": 5.7,
+      "minMs": 5.3,
+      "finite": true,
+      "shape": [
+        4,
+        96
+      ]
+    },
+    "b4_256": {
+      "medianMs": 10.9,
+      "minMs": 10.8,
+      "finite": true,
+      "shape": [
+        4,
+        96
+      ]
+    }
+  },
+  "overall": {
+    "n": 96,
+    "strictHit1": 30,
+    "strictHit5": 72,
+    "strictHit10": 77,
+    "top1Pct": 31.25,
+    "top5Pct": 75,
+    "top10Pct": 80.21,
+    "overtimeCount": 0,
+    "errs": 0,
+    "avgAtt": 83.89,
+    "avgMs": 4747
+  },
+  "Redmine": {
+    "n": 48,
+    "strictHit1": 8,
+    "strictHit5": 36,
+    "strictHit10": 38,
+    "top1Pct": 16.67,
+    "top5Pct": 75,
+    "top10Pct": 79.17,
+    "overtimeCount": 0,
+    "errs": 0,
+    "avgAtt": 39.02,
+    "avgMs": 4750
+  },
+  "WikiJS": {
+    "n": 48,
+    "strictHit1": 22,
+    "strictHit5": 36,
+    "strictHit10": 39,
+    "top1Pct": 45.83,
+    "top5Pct": 75,
+    "top10Pct": 81.25,
+    "overtimeCount": 0,
+    "errs": 0,
+    "avgAtt": 128.75,
+    "avgMs": 4744
+  }
+}

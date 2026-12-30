@@ -265,15 +265,21 @@ function publish(task) {
 
 // Include startup and leave room for formatting, storage save, and native messaging so strict wall-clock stays <= ms.
 function searchDeadline(start, ms) {
-  return ms === 0 ? Infinity : start + ms - Math.min(260, Math.floor(ms / 8))
+  return ms === 0 ? Infinity : start + ms - Math.min(340, Math.floor(ms / 7))
 }
 
 const packagedV3 = true
 const draining = new Set()
+const ticketTasks = new Map()
 async function runCrawlForTask(task, options) {
-  // Wait only for expired foreground searches, never for continuous ones.
-  if (packagedV3 && !options.stepMode && task.useSemantic !== false && draining.size)
-    await Promise.allSettled([...draining])
+  // Wait briefly for recently expired foreground searches, but never stall the next task indefinitely.
+  if (packagedV3 && !options.stepMode && task.useSemantic !== false && draining.size) {
+    let drainTimer
+    await Promise.race([
+      Promise.allSettled([...draining]),
+      new Promise(r => { drainTimer = setTimeout(r, 350) }),
+    ]).finally(() => clearTimeout(drainTimer))
+  }
   const ctl = new AbortController()
   live.set(task.id, {ctl,task})
   try {
@@ -289,7 +295,7 @@ async function executeCrawl(task, {
   signal, byteBudget, startedAt = Date.now(), useActiveTabDom = true,
   timeBudgetMs = 5_000, seedHtml = null, peerTabs = null, semanticWaitMs = 8_000,
   requestBudget, selectedUrls = null, stepMode = false,
-  allowSiteSearch = true,
+  allowSiteSearch = false,
 } = {}) {
   if (!Number.isSafeInteger(timeBudgetMs) || timeBudgetMs<0) throw Error('无效时间预算')
   const deadline = searchDeadline(startedAt, timeBudgetMs)
@@ -307,7 +313,9 @@ async function executeCrawl(task, {
       task.v3FallbackReason = err?.code === 'NO_WEBGPU' || /NO_WEBGPU/.test(task.v3Error) ? 'no_webgpu' : 'load_error'
     }
   }
-  let semanticEnabled = !neural && task.v3FallbackReason !== 'no_webgpu' && (task.useSemantic ?? true)
+  // In self-contained packaged builds, NEVER fall back to legacy Hugging Face E5 downloads
+  // (including stepMode, NO_WEBGPU, or neural load failure). Stay 100% offline.
+  let semanticEnabled = !packagedV3 && !neural && task.v3FallbackReason !== 'no_webgpu' && (task.useSemantic ?? true)
   let semanticWarming = false
   if (semanticEnabled && !semanticWarmed) {
     lastStage = 'ensureSemanticReady'
@@ -418,6 +426,11 @@ async function handleAction(action, params = {}) {
       const {panelSnapshot}=await import('./site-grep.mjs')
       return panelSnapshot(params.url,params.auth,params.includeAttachments)
     }
+    case 'abort_ticket': {
+      const tid = ticketTasks.get(params.ticket)
+      if (tid) live.get(tid)?.ctl.abort('timeBudget')
+      return { ok: true }
+    }
     case 'ping': {
       return {
         ok: true,
@@ -443,7 +456,7 @@ async function handleAction(action, params = {}) {
       if (params.lowSpecMode != null) task.lowSpecMode = Boolean(params.lowSpecMode)
       task.keepCleaned=params.includeCleanedContent===true
       task.stepMode = Boolean(params.stepMode)
-      task.allowSiteSearch = params.allowSiteSearch !== false
+      task.allowSiteSearch = params.allowSiteSearch === true
       if (task.stepMode) {
         task.stepRound = 0
         task.stepRequests = []
@@ -452,6 +465,7 @@ async function handleAction(action, params = {}) {
 
       task.eventLimit = Math.max(1,Math.min(10,Number(params.topK)||5))
       if (params.ticket) {
+        ticketTasks.set(params.ticket, task.id)
         const { ticket, topK, offset, targetTypes, cleanedMaxChars } = params
         const includeCleanedContent = params.includeCleanedContent === true
         snapshots.set(task, current => {
@@ -494,10 +508,12 @@ async function handleAction(action, params = {}) {
             timer = setTimeout(() => resolve(timeout), Math.max(0, searchDeadline(startedAt, ms) + Math.min(40, Math.floor(ms/30)) - Date.now()))
           })]).finally(() => clearTimeout(timer))
       if (crawlInfo === timeout) {
+        live.get(task.id)?.ctl.abort('timeBudget')
         draining.add(pending)
         const release = () => draining.delete(pending)
         pending.then(release, release)
       }
+      if (params.ticket) ticketTasks.delete(params.ticket)
       snapshots.delete(task)
       const latest = crawlInfo === timeout ? {...task,status:'timeBudget'} : task
       return formatTaskResults(latest, {includeCleanedContent:params.includeCleanedContent===true,cleanedMaxChars:params.cleanedMaxChars,

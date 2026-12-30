@@ -146,16 +146,29 @@ async function timedSearch(params) {
   const ticket = crypto.randomUUID()
   let timer, latest
   const cutoff = new Promise(resolve => {
-    const finish = () => resolve(latest ? {...latest, status:'timeBudget', deadlineSnapshot:true}
-      : {ok:false,error:'搜索时间用尽，尚未收到首批结果'})
+    const finish = () => {
+      chrome.runtime.sendMessage({ target: 'offscreen', action: 'abort_ticket', params: { ticket } }).catch(() => {})
+      resolve(latest ? {...latest, status:'timeBudget', deadlineSnapshot:true}
+        : {ok:false,error:'搜索时间用尽，尚未收到首批结果'})
+    }
     foreground.set(ticket, snapshot => { latest = snapshot })
-    timer = setTimeout(finish, Math.max(0, params.startedAt + ms - Math.min(70, Math.floor(ms/20)) - Date.now()))
+    timer = setTimeout(finish, Math.max(0, params.startedAt + ms - Math.min(120, Math.floor(ms/15)) - Date.now()))
   })
   try {
     return await Promise.race([sendToOffscreen('search', {...params,ticket}), cutoff])
   } finally {
     clearTimeout(timer)
     foreground.delete(ticket)
+  }
+}
+
+function sameTargetPageUrl(a, b) {
+  try {
+    const ua = new URL(a)
+    const ub = new URL(b)
+    return ua.origin === ub.origin && ua.pathname === ub.pathname && ua.search === ub.search
+  } catch {
+    return false
   }
 }
 
@@ -228,16 +241,26 @@ async function handleNativeCommand(msg) {
     if (params.tabId != null) {
       targetTab = await chrome.tabs.get(Number(params.tabId)).catch(() => null)
       if (!targetTab) return { ok: false, error: `Tab not found: ${params.tabId}` }
+      if (seedUrl && targetTab.url && !sameTargetPageUrl(targetTab.url, seedUrl)) {
+        return {
+          ok: false,
+          error: `tabId (${params.tabId}) URL (${targetTab.url}) does not match requested url (${seedUrl})`,
+        }
+      }
     } else if (!seedUrl) {
       const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
       targetTab = activeTab ?? null
     }
 
+    const effectiveUseActiveTabDom = params.useActiveTabDom != null
+      ? Boolean(params.useActiveTabDom)
+      : params.includeCredentials !== false
+
     if (targetTab) {
       if (!seedUrl) seedUrl = targetTab.url ?? ''
-      if (!seedHtml && targetTab.url && (params.useActiveTabDom ?? true)) {
+      if (!seedHtml && targetTab.url && effectiveUseActiveTabDom) {
         const cap = await captureTabSeed(targetTab)
-        if (cap?.html) {
+        if (cap?.html && (!params.url || sameTargetPageUrl(cap.url, seedUrl))) {
           seedHtml = cap.html
           if (!params.url) seedUrl = cap.url
         }
@@ -255,8 +278,15 @@ async function handleNativeCommand(msg) {
       }
     }
 
-    const peerTabs = (params.useActiveTabDom ?? true) ? await collectPeerTabs(seedUrl) : []
-    const res = await timedSearch({ ...params, startedAt, url: seedUrl, seedHtml, peerTabs })
+    const peerTabs = effectiveUseActiveTabDom ? await collectPeerTabs(seedUrl) : []
+    const res = await timedSearch({
+      ...params,
+      useActiveTabDom: effectiveUseActiveTabDom,
+      startedAt,
+      url: seedUrl,
+      seedHtml,
+      peerTabs,
+    })
     if (res?.ok && params.openUiTab && res.taskId) {
       await chrome.tabs.create({ url: chrome.runtime.getURL(`results.html#${res.taskId}`), active: false }).catch(() => {})
     }
@@ -383,16 +413,19 @@ chrome.permissions.onRemoved.addListener(async permissions=>{
   if (contexts.length) chrome.runtime.sendMessage({target:'offscreen',action:'clear_site_cache',params:{all:true}}).catch(()=>{})
 })
 
-// Manual Fetch hides Location. Observe only while this offscreen scan is alive.
+// Manual Fetch hides Location. Observe only while this extension scan/crawl is alive.
 // An absent or delayed header never grants permission to auto-follow.
 chrome.runtime.onConnect.addListener(port=>{
-  if (port.name!=='site-redirects' || port.sender?.url?.split('#')[0]!==chrome.runtime.getURL('offscreen.html')) return
+  const senderBase = port.sender?.url?.split(/[?#]/)[0]
+  const allowedSender = senderBase === chrome.runtime.getURL('offscreen.html') ||
+    senderBase === chrome.runtime.getURL('results.html')
+  if (port.name!=='site-redirects' || !allowedSender) return
   const event=chrome.webRequest?.onHeadersReceived
   const initiator=chrome.runtime.getURL('').slice(0,-1)
-  let origin, documentId, closed=false
+  let origin, documentId, expectedTabId=-1, closed=false
   function observe(d) {
     if (d.initiator!==initiator || d.method!=='GET' || ![301,302,303,307,308].includes(d.statusCode)) return
-    if (closed || d.tabId!==-1 || d.documentId!==documentId) return
+    if (closed || d.tabId!==expectedTabId || (documentId && d.documentId!==documentId)) return
     if (new URL(d.url).origin!==origin) return
     const locations=(d.responseHeaders??[]).filter(h=>h.name.toLowerCase()==='location')
     if (locations.length===1 && locations[0].value) port.postMessage({url:d.url,location:locations[0].value})
@@ -403,9 +436,13 @@ chrome.runtime.onConnect.addListener(port=>{
     const u=new URL(data.origin)
     if (!event || !/^https?:$/.test(u.protocol)) return port.disconnect()
     origin=u.origin
-    const [context]=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT']})
-    if (closed) return
-    documentId=context?.documentId
+    expectedTabId=port.sender?.tab?.id ?? -1
+    documentId=port.sender?.documentId ?? null
+    if (!documentId && senderBase === chrome.runtime.getURL('offscreen.html')) {
+      const [context]=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT']})
+      if (closed) return
+      documentId=context?.documentId ?? null
+    }
     if (!documentId) return port.disconnect()
     event.addListener(observe,{urls:[u.protocol+'//'+u.hostname+'/*'],types:['xmlhttprequest']},['responseHeaders'])
     port.postMessage({ready:true})

@@ -4,13 +4,20 @@ const sum = xs => xs.reduce((a,b)=>a+b,0)
 const match = (a,b) => [...a].filter(x=>b.has(x)).length
 const coverage = (a,b) => match(a,b)/Math.max(1,a.size)
 const decoded = url => { try { return decodeURIComponent(url) } catch { return url } }
-const foldLatin = text => String(text ?? '').normalize('NFKC').replace(/[\u00c0-\u024f\u1e00-\u1eff]/gu, ch => ch.normalize('NFD').replace(/[\u0300-\u036f]/gu, ''))
+const NON_ASCII_FOLD_RE = /[\u00c0-\u024f\u1e00-\u1eff\uff00-\uffef]/
+const foldLatin = text => {
+  const s = String(text ?? '')
+  if (!NON_ASCII_FOLD_RE.test(s)) return s
+  return s.normalize('NFKC').replace(/[\u00c0-\u024f\u1e00-\u1eff]/gu, ch => ch.normalize('NFD').replace(/[\u0300-\u036f]/gu, ''))
+}
 const lower = text => foldLatin(text).toLowerCase().replaceAll('ß','ss').replaceAll('ς','σ')
 const normalizeTechSymbols = text => text
-  .replace(/(^|[^\p{L}\p{N}])c\+\+(?=$|[^\p{L}\p{N}+])/giu, '$1cpp')
-  .replace(/(^|[^\p{L}\p{N}])c#(?=$|[^\p{L}\p{N}#])/giu, '$1csharp')
-  .replace(/(^|[^\p{L}\p{N}])f#(?=$|[^\p{L}\p{N}#])/giu, '$1fsharp')
-  .replace(/(^|[^\p{L}\p{N}])\.net(?=$|[^\p{L}\p{N}])/giu, '$1dotnet')
+  .replace(/(^|[^a-z0-9_])c\+\+(?=$|[^a-z0-9_+])/giu, '$1 cpp ')
+  .replace(/(^|[^a-z0-9_])g\+\+(?=$|[^a-z0-9_+])/giu, '$1 gpp ')
+  .replace(/(^|[^a-z0-9_])c#(?=$|[^a-z0-9_#])/giu, '$1 csharp ')
+  .replace(/(^|[^a-z0-9_])f#(?=$|[^a-z0-9_#])/giu, '$1 fsharp ')
+  .replace(/(^|[^a-z0-9_])asp\.net(?=$|[^a-z0-9_])/giu, '$1 aspnet dotnet ')
+  .replace(/(^|[^a-z0-9_])\.net(?=$|[^a-z0-9_])/giu, '$1 dotnet ')
 function tokens(text) {
   const t=normalizeTechSymbols(lower(text))
   const raw=t.match(/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]|(?:(?![\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af])[\p{L}\p{N}])+/gu)??[]
@@ -63,15 +70,24 @@ function docTerms(text) {
   for(const s of camelSubtokens(text)) w.add(s)
   return [expandDocTokens(w),new Set(chars.slice(1).map((v,i)=>chars[i]+v)),t]
 }
+const COMMON_COMPOUND_HALVES = new Set([
+  'a', 'an', 'the', 'in', 'on', 'to', 'of', 'at', 'by', 'or', 'as', 'is', 'it', 'no', 'so', 'up', 'we', 'he', 'me', 'be', 'do', 'go', 'my',
+  'now', 'here', 'there', 'where', 'when', 'what', 'with', 'out', 'for', 'from', 'into', 'onto', 'over', 'under', 'some', 'any', 'every',
+  'all', 'one', 'two', 'not', 'can', 'may', 'was', 'are', 'has', 'had', 'have', 'this', 'that', 'they', 'them', 'then', 'than', 'and', 'but',
+  'you', 'our', 'his', 'her', 'its', 'who', 'how', 'why', 'get', 'set', 'use', 'new', 'old', 'see', 'way', 'day', 'man', 'men', 'work', 'time',
+  'part', 'back', 'down', 'just', 'only', 'very', 'more', 'most', 'much', 'such', 'well', 'also', 'even', 'still', 'both', 'each', 'same', 'own',
+])
+const isPlausibleCompoundPair = (a, b) => Boolean(a && b && a.length >= 2 && b.length >= 2 && !(COMMON_COMPOUND_HALVES.has(a) && COMMON_COMPOUND_HALVES.has(b)))
+
 // Symmetric compound-word matching: matches "VEXcode" <-> "VEX Code", "vexcode" <-> "VEX Code", and "VEX code" <-> "vexcode"
-// with zero false positives on unrelated pages.
+// while guarding against common stop-word collisions like "now here" <-> "nowhere".
 function smartMatchCount(q, qSeq, docWords, docSeq) {
   const hitSet = new Set()
   for (const qt of q) {
     if (docWords.has(qt)) { hitSet.add(qt); continue }
     if (qt.length >= 4 && docSeq && docSeq.length >= 2) {
       for (let i = 0; i < docSeq.length - 1; i++) {
-        if (docSeq[i].length + docSeq[i + 1].length === qt.length && docSeq[i] + docSeq[i + 1] === qt) {
+        if (docSeq[i].length + docSeq[i + 1].length === qt.length && docSeq[i] + docSeq[i + 1] === qt && isPlausibleCompoundPair(docSeq[i], docSeq[i + 1])) {
           hitSet.add(qt); break
         }
       }
@@ -80,7 +96,7 @@ function smartMatchCount(q, qSeq, docWords, docSeq) {
   if (qSeq && qSeq.length >= 2) {
     for (let i = 0; i < qSeq.length - 1; i++) {
       const a = qSeq[i], b = qSeq[i + 1]
-      if ((!hitSet.has(a) || !hitSet.has(b)) && a.length >= 2 && b.length >= 2 && docWords.has(a + b)) {
+      if ((!hitSet.has(a) || !hitSet.has(b)) && isPlausibleCompoundPair(a, b) && docWords.has(a + b)) {
         hitSet.add(a); hitSet.add(b)
       }
     }
@@ -97,6 +113,9 @@ const quant = (x,i) => {
   const scale = i===3 ? 256 : [8,9].includes(i)?1:65535
   return Math.min(65535,Math.floor(Math.fround(Math.fround(x)*scale)+.5))/scale
 }
+
+const pageLexCache = new WeakMap()
+const pagePackCache = new WeakMap()
 
 export function graph(query,pages) {
   const m=pages.length, order=new Map(pages.map((p,i)=>[p.url,i]))
@@ -120,8 +139,14 @@ export function graph(query,pages) {
     docs.push(words)
     row[0]=smartCoverage(q,qSeq,words,urlSeq); row[2]=coverage(g,grams)
     if(i<m){
-      const p=pages[i], [w,b,titleSeq]=docTerms([...p.titles,...p.headings].join(' '))
-      const [bodyW,,bodySeq]=docTerms(p.paragraphs.join(' '))
+      const p=pages[i]
+      let cached=pageLexCache.get(p)
+      if(!cached){
+        cached={title:docTerms([...p.titles,...p.headings].join(' ')),body:docTerms(p.paragraphs.join(' '))}
+        pageLexCache.set(p,cached)
+      }
+      const [w,b,titleSeq]=cached.title
+      const [bodyW,,bodySeq]=cached.body
       row[4]=smartCoverage(q,qSeq,w,titleSeq);row[5]=smartCoverage(q,qSeq,bodyW,bodySeq)
       row[2]=Math.max(row[2],coverage(g,b)); row[14]=1
     }
@@ -271,7 +296,38 @@ function pack(tokenizer,query,opened,url,units,limit) {
     if(title) add({...title,off:0,ids:encode(title.text)},40)
     add({order:-1,off:0,ids:encode(decoded(url))},24)
     const pins=selected.length
-    const ws=windows(units.filter(b=>b!==title&&b.kind!=='url'),tokenizer,144,0)
+    const bodyUnitsRaw=units.filter(b=>b!==title&&b.kind!=='url')
+    // Pre-filter giant single-page dumps (e.g. 2 MB API reference pages with 2,000+ blocks)
+    // before invoking the JS tokenizer so prepare() never stalls the browser main thread.
+    let bodyUnits=bodyUnitsRaw
+    if(bodyUnitsRaw.length>72){
+      const qRawPre=tokens(query),qPre=new Set([...qRawPre,...camelSubtokens(query)])
+      const qJoinedPre=new Set()
+      for(let i=0;i<qRawPre.length-1;i++)if(isPlausibleCompoundPair(qRawPre[i],qRawPre[i+1]))qJoinedPre.add(qRawPre[i]+qRawPre[i+1])
+      const kept=new Set()
+      for(let i=0;i<Math.min(20,bodyUnitsRaw.length);i++)kept.add(i)
+      const scoredIdx=[]
+      let lastHeadingIdx=-1
+      for(let i=0;i<bodyUnitsRaw.length;i++){
+        const u=bodyUnitsRaw[i]
+        if(['h2','h3','heading'].includes(u.kind)) lastHeadingIdx=i
+        const d=docTokens(u.text)
+        let hits=0
+        for(let j=0;j<d.length;j++){
+          if(qPre.has(d[j])||qJoinedPre.has(d[j])) hits++
+          if(j+1<d.length&&isPlausibleCompoundPair(d[j],d[j+1])&&qPre.has(d[j]+d[j+1])) hits+=2
+        }
+        if(hits>0) scoredIdx.push([i,hits,lastHeadingIdx])
+      }
+      scoredIdx.sort((a,b)=>b[1]-a[1]||a[0]-b[0])
+      for(const [idx,,hIdx] of scoredIdx.slice(0,44)){
+        if(hIdx>=0)kept.add(hIdx)
+        kept.add(idx)
+        if(idx>0)kept.add(idx-1)
+      }
+      bodyUnits=[...kept].sort((a,b)=>a-b).map(i=>bodyUnitsRaw[i])
+    }
+    const ws=windows(bodyUnits,tokenizer,144,0)
     const qRaw=tokens(query),q=new Set([...qRaw,...camelSubtokens(query)]),n=ws.length
     const qJoined=new Set()
     for(let i=0;i<qRaw.length-1;i++)if(qRaw[i].length>=2&&qRaw[i+1].length>=2)qJoined.add(qRaw[i]+qRaw[i+1])
@@ -399,15 +455,30 @@ export function prepare(state,opened,tokenizer,k=12,history=[0,0,0,0],limit=384)
     }
   }
   urls.forEach((url,i)=>{
-    const c=opened?{features:zeros(8),units:blocks(pages[i])}:card(state,url,src)
+    if(opened){
+      cards.push(zeros(8))
+      const p=pages[i]
+      const cacheKey=modelQuery+'|'+limit
+      const cachedPack=pagePackCache.get(p)
+      if(cachedPack?.key===cacheKey){
+        ids.push(cachedPack.ids)
+      }else{
+        const packed=pack(tokenizer,modelQuery,true,url,blocks(p),limit)
+        pagePackCache.set(p,{key:cacheKey,ids:packed})
+        ids.push(packed)
+      }
+      temporal.push(local?local.time(p.titles.join(' ')):0)
+      return
+    }
+    const c=card(state,url,src)
     cards.push(c.features)
-    ids.push(pack(tokenizer,modelQuery,opened,url,c.units,limit))
-    const h=!opened&&local?.values.get(url)
+    ids.push(pack(tokenizer,modelQuery,false,url,c.units,limit))
+    const h=local?.values.get(url)
     if(h&&h.alpha>.1){
       const units=c.units.map(v=>v.kind==='context'?{...v,text:h.text+' | '+v.text}:v)
       dual.set(i,{alpha:h.alpha,ids:pack(tokenizer,modelQuery,false,url,units,limit)})
     }
-    temporal.push(local?local.time(opened?pages[i].titles.join(' '):state.refs.get(url)?.[0]?.[1]||''):0)
+    temporal.push(local?local.time(state.refs.get(url)?.[0]?.[1]||''):0)
   })
   return {...views(state,opened),state,opened,k,history,urls,cards,ids,dual,temporal}
 }

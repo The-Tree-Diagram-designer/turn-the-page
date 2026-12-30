@@ -30,10 +30,14 @@ const segmenter = typeof Intl?.Segmenter === 'function'
   ? new Intl.Segmenter(undefined, { granularity: 'word' })
   : null
 
+const NON_ASCII_FOLD_RE = /[\u00c0-\u024f\u1e00-\u1eff\uff00-\uffef]/
+
 export function normalize(value) {
-  return String(value ?? '')
-    .normalize('NFKC')
-    .replace(/[\u00c0-\u024f\u1e00-\u1eff]/gu, ch => ch.normalize('NFD').replace(/[\u0300-\u036f]/gu, ''))
+  const raw = String(value ?? '')
+  const folded = NON_ASCII_FOLD_RE.test(raw)
+    ? raw.normalize('NFKC').replace(/[\u00c0-\u024f\u1e00-\u1eff]/gu, ch => ch.normalize('NFD').replace(/[\u0300-\u036f]/gu, ''))
+    : raw
+  return folded
     .toLowerCase()
     .replace(/\s+/gu, ' ')
     .trim()
@@ -41,10 +45,12 @@ export function normalize(value) {
 
 function normalizeTechSymbols(text) {
   return text
-    .replace(/(^|[^\p{L}\p{N}])c\+\+(?=$|[^\p{L}\p{N}+])/giu, '$1cpp')
-    .replace(/(^|[^\p{L}\p{N}])c#(?=$|[^\p{L}\p{N}#])/giu, '$1csharp')
-    .replace(/(^|[^\p{L}\p{N}])f#(?=$|[^\p{L}\p{N}#])/giu, '$1fsharp')
-    .replace(/(^|[^\p{L}\p{N}])\.net(?=$|[^\p{L}\p{N}])/giu, '$1dotnet')
+    .replace(/(^|[^a-z0-9_])c\+\+(?=$|[^a-z0-9_+])/giu, '$1 cpp ')
+    .replace(/(^|[^a-z0-9_])g\+\+(?=$|[^a-z0-9_+])/giu, '$1 gpp ')
+    .replace(/(^|[^a-z0-9_])c#(?=$|[^a-z0-9_#])/giu, '$1 csharp ')
+    .replace(/(^|[^a-z0-9_])f#(?=$|[^a-z0-9_#])/giu, '$1 fsharp ')
+    .replace(/(^|[^a-z0-9_])asp\.net(?=$|[^a-z0-9_])/giu, '$1 aspnet dotnet ')
+    .replace(/(^|[^a-z0-9_])\.net(?=$|[^a-z0-9_])/giu, '$1 dotnet ')
 }
 
 export function tokenize(value, { unique = true } = {}) {
@@ -94,11 +100,24 @@ function stemLatin(word) {
   return stem.length >= 3 ? stem : word
 }
 
+const COMMON_COMPOUND_HALVES = new Set([
+  'a', 'an', 'the', 'in', 'on', 'to', 'of', 'at', 'by', 'or', 'as', 'is', 'it', 'no', 'so', 'up', 'we', 'he', 'me', 'be', 'do', 'go', 'my',
+  'now', 'here', 'there', 'where', 'when', 'what', 'with', 'out', 'for', 'from', 'into', 'onto', 'over', 'under', 'some', 'any', 'every',
+  'all', 'one', 'two', 'not', 'can', 'may', 'was', 'are', 'has', 'had', 'have', 'this', 'that', 'they', 'them', 'then', 'than', 'and', 'but',
+  'you', 'our', 'his', 'her', 'its', 'who', 'how', 'why', 'get', 'set', 'use', 'new', 'old', 'see', 'way', 'day', 'man', 'men', 'work', 'time',
+  'part', 'back', 'down', 'just', 'only', 'very', 'more', 'most', 'much', 'such', 'well', 'also', 'even', 'still', 'both', 'each', 'same', 'own',
+])
+
+function isPlausibleCompoundPair(a, b) {
+  if (!a || !b || a.length < 2 || b.length < 2) return false
+  return !(COMMON_COMPOUND_HALVES.has(a) && COMMON_COMPOUND_HALVES.has(b))
+}
+
 function adjacentWordMatch(normalizedText, term) {
   if (!normalizedText || term.length < 5 || !/^[a-z0-9]+$/u.test(term)) return false
   const words = normalizedText.split(/[\s\-_./,:;!?()[\]"']+/).filter(Boolean)
   for (let i = 0; i < words.length - 1; i++) {
-    if (words[i].length + words[i + 1].length === term.length && words[i] + words[i + 1] === term) {
+    if (words[i].length + words[i + 1].length === term.length && words[i] + words[i + 1] === term && isPlausibleCompoundPair(words[i], words[i + 1])) {
       return true
     }
   }
@@ -129,7 +148,7 @@ function termCoverage(normalizedText, terms) {
   if (terms.length >= 2) {
     for (let i = 0; i < terms.length - 1; i++) {
       const a = terms[i], b = terms[i + 1]
-      if ((!hit.has(a) || !hit.has(b)) && a.length >= 2 && b.length >= 2 && symText.includes(a + b)) {
+      if ((!hit.has(a) || !hit.has(b)) && isPlausibleCompoundPair(a, b) && symText.includes(a + b)) {
         hit.add(a); hit.add(b)
       }
     }
