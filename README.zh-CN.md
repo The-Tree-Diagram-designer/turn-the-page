@@ -48,7 +48,7 @@
 
 ## 真机与 AI Agent 实测数据（`v0.7.0` / 引擎 V3.4）
 
-### 1. 同包冻结实测（旗舰包 `turn-the-page-v0.7.0.zip`，SHA `dba7765b...`，Mac Apple Silicon 真实 Chromium WebGPU）
+### 1. 同包冻结实测（旗舰包 `turn-the-page-v0.7.0.zip`，SHA `e059195b...` / 引擎基线 `dba7765b...`，Mac Apple Silicon 真实 Chromium WebGPU）
 
 以下三项均直接运行于同一份冻结旗舰包（`48.26 MiB`，编码器 `b4×256` 中位 **`10.9 ms`**），通过扩展后台 / Native Messaging 入口实测：
 

@@ -48,7 +48,7 @@
 
 ## Benchmarks (`v0.7.0`, Engine v3.4)
 
-### 1. Frozen Release Verification (Same Flagship ZIP SHA `dba7765b...`, Mac Apple Silicon, Real Chromium WebGPU)
+### 1. Frozen Release Verification (Flagship ZIP `e059195b...` / engine baseline `dba7765b...`, Mac Apple Silicon, Real Chromium WebGPU)
 
 All three rows below were measured directly on the exact frozen `turn-the-page-v0.7.0.zip` (`48.26 MiB`, `Lite v2.1`, encoder `b4×256` median **`10.9 ms`**) via Chrome extension background/Native Messaging APIs:
 
